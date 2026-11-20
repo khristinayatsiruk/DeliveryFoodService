@@ -1,0 +1,119 @@
+@startuml usecase
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFDF5
+  BorderColor #8A6D3B
+}
+
+actor "Гість" as Guest
+actor "Клієнт" as Customer
+actor "Кур'єр" as Courier
+actor "Адміністратор" as Admin
+actor "Платіжний шлюз" as Gateway <<system>>
+actor "Картографічний сервіс" as Maps <<system>>
+
+Guest <|-- Customer
+
+rectangle "Сервіс доставки їжі" {
+  package "Каталог" {
+    usecase "Переглянути заклади" as UC_Browse
+    usecase "Переглянути меню закладу" as UC_Menu
+    usecase "Фільтрувати за кухнею,\nціною, часом доставки" as UC_Filter
+    usecase "Переглянути рейтинги\nта відгуки" as UC_Reviews
+  }
+
+  package "Обліковий запис" {
+    usecase "Зареєструватися" as UC_Register
+    usecase "Увійти в систему" as UC_Login
+    usecase "Редагувати профіль\nта адреси" as UC_Profile
+  }
+
+  package "Замовлення та оплата" {
+    usecase "Керувати кошиком" as UC_Cart
+    usecase "Оформити замовлення" as UC_Order
+    usecase "Обрати спосіб доставки\n(стандартна, експрес, самовивіз)" as UC_Delivery
+    usecase "Обрати спосіб оплати" as UC_PaymentChoice
+    usecase "Оплатити онлайн" as UC_PayOnline
+    usecase "Перевірити замовлення\n(заклад відкритий, мін. сума,\nзона доставки)" as UC_Validate
+    usecase "Застосувати знижку\nта бонуси" as UC_Discount
+    usecase "Скасувати замовлення" as UC_Cancel
+  }
+
+  package "Особистий кабінет" {
+    usecase "Переглянути історію\nзамовлень" as UC_History
+    usecase "Повторити замовлення\nв 1 клік" as UC_Reorder
+    usecase "Керувати улюбленими\nзакладами" as UC_Favorites
+    usecase "Залишити відгук" as UC_LeaveReview
+    usecase "Переглянути бонуси\nта картку лояльності" as UC_Loyalty
+  }
+
+  package "Відстеження доставки" {
+    usecase "Відстежити кур'єра\nна карті" as UC_Track
+    usecase "Отримати сповіщення\nпро статус" as UC_Notify
+  }
+
+  package "Кур'єр" {
+    usecase "Переглянути призначені\nзамовлення" as UC_Assigned
+    usecase "Змінити статус доставки" as UC_UpdateStatus
+    usecase "Передати геопозицію" as UC_Location
+  }
+
+  package "Адміністрування" {
+    usecase "Керувати закладами" as UC_ManageRestaurants
+    usecase "Керувати меню та стравами" as UC_ManageDishes
+    usecase "Керувати замовленнями\nта призначати кур'єрів" as UC_ManageOrders
+    usecase "Керувати користувачами\nта картками лояльності" as UC_ManageUsers
+    usecase "Налаштувати тарифи доставки" as UC_Tariffs
+    usecase "Переглянути звіти" as UC_Reports
+  }
+}
+
+Guest --> UC_Browse
+Guest --> UC_Menu
+Guest --> UC_Filter
+Guest --> UC_Reviews
+Guest --> UC_Register
+Guest --> UC_Login
+
+Customer --> UC_Profile
+Customer --> UC_Cart
+Customer --> UC_Order
+Customer --> UC_Cancel
+Customer --> UC_History
+Customer --> UC_Reorder
+Customer --> UC_Favorites
+Customer --> UC_LeaveReview
+Customer --> UC_Loyalty
+Customer --> UC_Track
+Customer --> UC_Notify
+
+UC_Menu ..> UC_Browse : <<extend>>
+UC_Filter ..> UC_Browse : <<extend>>
+UC_Order ..> UC_Delivery : <<include>>
+UC_Order ..> UC_PaymentChoice : <<include>>
+UC_Order ..> UC_Validate : <<include>>
+UC_Discount ..> UC_Order : <<extend>>
+UC_PayOnline ..> UC_PaymentChoice : <<extend>>
+UC_Reorder ..> UC_Order : <<include>>
+UC_LeaveReview ..> UC_History : <<extend>>
+
+UC_PayOnline --> Gateway
+UC_Track --> Maps
+
+Courier --> UC_Login
+Courier --> UC_Assigned
+Courier --> UC_UpdateStatus
+Courier --> UC_Location
+UC_UpdateStatus ..> UC_Notify : <<include>>
+
+Admin --> UC_Login
+Admin --> UC_ManageRestaurants
+Admin --> UC_ManageDishes
+Admin --> UC_ManageOrders
+Admin --> UC_ManageUsers
+Admin --> UC_Tariffs
+Admin --> UC_Reports
+UC_ManageOrders ..> UC_Notify : <<include>>
+@enduml
