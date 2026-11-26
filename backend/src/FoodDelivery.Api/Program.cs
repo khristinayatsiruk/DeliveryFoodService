@@ -1,5 +1,8 @@
 using FoodDelivery.Api.Extensions;
+using FoodDelivery.Api.Infrastructure;
+using FoodDelivery.Api.Services;
 using FoodDelivery.Application;
+using FoodDelivery.Application.Common.Abstractions;
 using FoodDelivery.Infrastructure;
 using FoodDelivery.Infrastructure.Persistence;
 
@@ -7,9 +10,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerWithJwt();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<FoodDeliveryDbContext>("database");
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
@@ -25,9 +32,11 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await app.ApplyMigrationsAsync();
 }
 
+app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
