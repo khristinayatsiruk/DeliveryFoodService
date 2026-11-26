@@ -1,10 +1,12 @@
+using FoodDelivery.Application.Common.Abstractions;
+using FoodDelivery.Domain.Common;
 using FoodDelivery.Domain.Entities;
 using FoodDelivery.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodDelivery.Infrastructure.Persistence;
 
-public class FoodDeliveryDbContext : DbContext
+public class FoodDeliveryDbContext : DbContext, IUnitOfWork
 {
     public FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> options) : base(options)
     {
@@ -31,6 +33,12 @@ public class FoodDeliveryDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FoodDeliveryDbContext).Assembly);
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes()
+                     .Where(t => typeof(Entity).IsAssignableFrom(t.ClrType)))
+        {
+            modelBuilder.Entity(entityType.ClrType).Property(nameof(Entity.Id)).ValueGeneratedNever();
+        }
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
