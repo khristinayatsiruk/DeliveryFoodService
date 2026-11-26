@@ -1,4 +1,8 @@
+using FoodDelivery.Application.Common.Abstractions;
 using FoodDelivery.Infrastructure.Persistence;
+using FoodDelivery.Infrastructure.Persistence.Repositories;
+using FoodDelivery.Infrastructure.Persistence.Seed;
+using FoodDelivery.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +18,16 @@ public static class DependencyInjection
 
         services.AddDbContext<FoodDeliveryDbContext>(options =>
             options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention());
+
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<FoodDeliveryDbContext>());
+        services.AddScoped<IUserRepository, UserRepository>();
+
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
+
+        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<DatabaseSeeder>();
 
         return services;
     }
