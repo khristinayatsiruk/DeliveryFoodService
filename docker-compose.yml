@@ -20,6 +20,9 @@ services:
     environment:
       ConnectionStrings__Database: Host=db;Port=5432;Database=${POSTGRES_DB:-food_delivery};Username=${POSTGRES_USER:-food_delivery};Password=${POSTGRES_PASSWORD:-food_delivery}
       Database__MigrateOnStartup: "true"
+      Jwt__Secret: ${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+      Seed__AdminEmail: ${ADMIN_EMAIL:-admin@fooddelivery.local}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:-Admin12345!}
     ports:
       - "5080:8080"
     depends_on:
