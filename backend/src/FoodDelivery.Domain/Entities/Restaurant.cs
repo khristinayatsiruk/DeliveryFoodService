@@ -33,6 +33,28 @@ public class Restaurant : Entity
             : time >= OpensAt || time < ClosesAt;
     }
 
+    public MenuCategory AddCategory(string name, int sortOrder)
+    {
+        var category = new MenuCategory { RestaurantId = Id, Name = name, SortOrder = sortOrder };
+        Categories.Add(category);
+        return category;
+    }
+
+    public MenuCategory? FindCategory(Guid categoryId) => Categories.FirstOrDefault(c => c.Id == categoryId);
+
+    public bool HasReviewForOrder(Guid orderId) => Reviews.Any(r => r.OrderId == orderId);
+
+    public void AddReview(Review review)
+    {
+        if (review.Rating is < 1 or > 5)
+        {
+            throw new ArgumentOutOfRangeException(nameof(review), "Rating must be between 1 and 5.");
+        }
+
+        Reviews.Add(review);
+        RecalculateRating();
+    }
+
     public void RecalculateRating()
     {
         Rating = Reviews.Count == 0 ? 0 : Math.Round((decimal)Reviews.Average(r => r.Rating), 2);
