@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FoodDelivery.Api.Extensions;
 using FoodDelivery.Api.Infrastructure;
 using FoodDelivery.Api.Services;
@@ -15,7 +16,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSwaggerWithJwt();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<FoodDeliveryDbContext>("database");
