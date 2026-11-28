@@ -30,6 +30,7 @@ public sealed class DatabaseSeeder
     {
         await SeedAdminAsync(cancellationToken);
         await SeedDeliveryTariffsAsync(cancellationToken);
+        await SeedCatalogAsync(cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
     }
 
@@ -54,6 +55,17 @@ public sealed class DatabaseSeeder
         });
 
         _logger.LogInformation("Seeded administrator account {Email}", _options.AdminEmail);
+    }
+
+    private async Task SeedCatalogAsync(CancellationToken cancellationToken)
+    {
+        if (!_options.DemoCatalog || await _context.Restaurants.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        _context.Restaurants.AddRange(CatalogSeedData.Create());
+        _logger.LogInformation("Seeded demo catalog");
     }
 
     private async Task SeedDeliveryTariffsAsync(CancellationToken cancellationToken)

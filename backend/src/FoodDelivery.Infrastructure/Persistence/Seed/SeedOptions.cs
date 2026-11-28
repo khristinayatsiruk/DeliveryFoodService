@@ -7,4 +7,5 @@ public sealed class SeedOptions
     public string AdminEmail { get; init; } = string.Empty;
     public string AdminPassword { get; init; } = string.Empty;
     public string AdminFullName { get; init; } = "Administrator";
+    public bool DemoCatalog { get; init; } = true;
 }
