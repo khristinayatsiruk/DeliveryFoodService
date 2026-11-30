@@ -37,6 +37,15 @@ public sealed class DishRepository : IDishRepository
     public Task<Dish?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         _context.Dishes.FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
 
+    public Task<Dish?> GetWithRestaurantAsync(Guid id, CancellationToken cancellationToken = default) =>
+        _context.Dishes.Include(d => d.Restaurant).FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Dish>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        var idList = ids.Distinct().ToList();
+        return await _context.Dishes.Where(d => idList.Contains(d.Id)).ToListAsync(cancellationToken);
+    }
+
     public Task<bool> IsUsedInOrdersAsync(Guid dishId, CancellationToken cancellationToken = default) =>
         _context.OrderItems.AnyAsync(i => i.DishId == dishId, cancellationToken);
 

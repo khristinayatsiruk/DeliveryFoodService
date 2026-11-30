@@ -13,6 +13,8 @@ public interface IRestaurantRepository
 public interface IDishRepository
 {
     Task<Dish?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Dish?> GetWithRestaurantAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Dish>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
     Task<bool> IsUsedInOrdersAsync(Guid dishId, CancellationToken cancellationToken = default);
     Task<bool> CategoryHasDishesAsync(Guid categoryId, CancellationToken cancellationToken = default);
     void Add(Dish dish);
