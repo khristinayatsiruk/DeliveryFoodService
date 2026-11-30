@@ -1,4 +1,5 @@
 using FoodDelivery.Application.Common.Exceptions;
+using FoodDelivery.Domain.Common;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,6 +26,12 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 Title = appException.Title,
                 Detail = appException.Message
             },
+            DomainException domainException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Conflict",
+                Detail = domainException.Message
+            },
             _ => new ProblemDetails
             {
                 Status = StatusCodes.Status500InternalServerError,
@@ -33,7 +40,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             }
         };
 
-        if (exception is not AppException)
+        if (exception is not AppException and not DomainException)
         {
             _logger.LogError(exception, "Unhandled exception");
         }

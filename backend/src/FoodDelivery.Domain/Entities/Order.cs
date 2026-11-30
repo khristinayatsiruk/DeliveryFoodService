@@ -1,5 +1,6 @@
 using FoodDelivery.Domain.Common;
 using FoodDelivery.Domain.Enums;
+using FoodDelivery.Domain.Orders.States;
 
 namespace FoodDelivery.Domain.Entities;
 
@@ -7,8 +8,8 @@ public class Order : Entity
 {
     public Guid CustomerId { get; set; }
     public Guid RestaurantId { get; set; }
-    public Guid? CourierId { get; set; }
-    public OrderStatus Status { get; set; } = OrderStatus.Created;
+    public Guid? CourierId { get; private set; }
+    public OrderStatus Status { get; private set; } = OrderStatus.Created;
     public DeliveryType DeliveryType { get; set; }
     public PaymentType PaymentType { get; set; }
     public string? DeliveryAddress { get; set; }
@@ -31,5 +32,46 @@ public class Order : Entity
     public List<OrderStatusHistory> StatusHistory { get; set; } = new();
     public List<DeliveryTrackingPoint> TrackingPoints { get; set; } = new();
 
+    public IOrderState State => OrderStateFactory.For(Status);
+
+    public GeoPoint? DeliveryLocation =>
+        DeliveryLatitude is { } lat && DeliveryLongitude is { } lng ? new GeoPoint(lat, lng) : null;
+
     public decimal CalculateSubtotal() => Items.Sum(i => i.Total);
+
+    public void RecalculateTotal()
+    {
+        Subtotal = CalculateSubtotal();
+        Total = Math.Max(0, Subtotal + DeliveryFee - Discount - BonusUsed);
+    }
+
+    public void Place()
+    {
+        if (StatusHistory.Count > 0)
+        {
+            throw new DomainException("Order has already been placed.");
+        }
+
+        if (Items.Count == 0)
+        {
+            throw new DomainException("Order must contain at least one item.");
+        }
+
+        RecalculateTotal();
+        StatusHistory.Add(new OrderStatusHistory { OrderId = Id, Status = Status, ChangedAt = CreatedAt });
+    }
+
+    public void Accept() => State.Accept(this);
+    public void StartPreparing() => State.StartPreparing(this);
+    public void StartDelivery(Guid courierId) => State.StartDelivery(this, courierId);
+    public void MarkDelivered() => State.MarkDelivered(this);
+    public void Cancel() => State.Cancel(this);
+
+    internal void AssignCourier(Guid courierId) => CourierId = courierId;
+
+    internal void TransitionTo(OrderStatus status)
+    {
+        Status = status;
+        StatusHistory.Add(new OrderStatusHistory { OrderId = Id, Status = status, ChangedAt = DateTime.UtcNow });
+    }
 }

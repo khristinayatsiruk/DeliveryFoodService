@@ -10,6 +10,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
     {
         builder.Property(o => o.DeliveryAddress).HasMaxLength(256);
         builder.Property(o => o.Comment).HasMaxLength(500);
+        builder.Ignore(o => o.State);
+        builder.Ignore(o => o.DeliveryLocation);
         builder.HasIndex(o => o.Status);
         builder.HasIndex(o => o.CreatedAt);
         builder.HasOne(o => o.Customer).WithMany(u => u.Orders).HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
