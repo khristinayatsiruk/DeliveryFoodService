@@ -1,5 +1,8 @@
 using FoodDelivery.Application.Auth;
+using FoodDelivery.Application.Cart;
 using FoodDelivery.Application.Catalog;
+using FoodDelivery.Application.Orders;
+using FoodDelivery.Application.Orders.Validation;
 using FoodDelivery.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +16,10 @@ public static class DependencyInjection
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddScoped<IAdminCatalogService, AdminCatalogService>();
+        services.AddScoped<ICartService, CartService>();
+        services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IAdminOrderService, AdminOrderService>();
+        services.AddSingleton<IOrderValidator, OrderValidator>();
         return services;
     }
 }

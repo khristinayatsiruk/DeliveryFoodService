@@ -1,5 +1,6 @@
 using FoodDelivery.Application.Catalog;
 using FoodDelivery.Application.Common.Abstractions;
+using FoodDelivery.Application.Orders;
 using FoodDelivery.Infrastructure.Persistence;
 using FoodDelivery.Infrastructure.Persistence.Queries;
 using FoodDelivery.Infrastructure.Persistence.Repositories;
@@ -28,10 +29,14 @@ public static class DependencyInjection
         services.AddScoped<IDishRepository, DishRepository>();
         services.AddScoped<IOrderReadRepository, OrderReadRepository>();
         services.AddScoped<ICatalogQueries, CatalogQueries>();
+        services.AddScoped<ICartRepository, CartRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IOrderQueries, OrderQueries>();
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.Configure<CatalogOptions>(configuration.GetSection(CatalogOptions.SectionName));
+        services.Configure<OrderingOptions>(configuration.GetSection(OrderingOptions.SectionName));
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IRestaurantClock, RestaurantClock>();

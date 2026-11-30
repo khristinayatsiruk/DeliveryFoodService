@@ -1,0 +1,43 @@
+using FoodDelivery.Application.Common.Models;
+using FoodDelivery.Application.Orders;
+using FoodDelivery.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FoodDelivery.Api.Controllers;
+
+[ApiController]
+[Authorize(Roles = "Customer")]
+[Route("api/orders")]
+public sealed class OrdersController : ControllerBase
+{
+    private readonly IOrderService _orderService;
+
+    public OrdersController(IOrderService orderService)
+    {
+        _orderService = orderService;
+    }
+
+    [HttpPost("checkout")]
+    [ProducesResponseType<OrderDetailsDto>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<OrderDetailsDto>> Checkout(CheckoutRequest request, CancellationToken cancellationToken)
+    {
+        var order = await _orderService.CheckoutAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(Get), new { id = order.Id }, order);
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<OrderSummaryDto>>> GetMine(
+        [FromQuery] OrderStatus? status,
+        [FromQuery] PageRequest page,
+        CancellationToken cancellationToken) =>
+        Ok(await _orderService.GetMyOrdersAsync(status, page, cancellationToken));
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<OrderDetailsDto>> Get(Guid id, CancellationToken cancellationToken) =>
+        Ok(await _orderService.GetMyOrderAsync(id, cancellationToken));
+
+    [HttpPost("{id:guid}/cancel")]
+    public async Task<ActionResult<OrderDetailsDto>> Cancel(Guid id, CancellationToken cancellationToken) =>
+        Ok(await _orderService.CancelMyOrderAsync(id, cancellationToken));
+}

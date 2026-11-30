@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using FoodDelivery.Api.Extensions;
 using FoodDelivery.Api.Infrastructure;
@@ -6,6 +7,9 @@ using FoodDelivery.Application;
 using FoodDelivery.Application.Common.Abstractions;
 using FoodDelivery.Infrastructure;
 using FoodDelivery.Infrastructure.Persistence;
+
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
