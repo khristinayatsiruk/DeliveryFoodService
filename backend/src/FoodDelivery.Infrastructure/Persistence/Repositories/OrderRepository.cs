@@ -17,6 +17,7 @@ public sealed class OrderRepository : IOrderRepository
         _context.Orders
             .Include(o => o.Items)
             .Include(o => o.StatusHistory)
+            .Include(o => o.Payment)
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
 

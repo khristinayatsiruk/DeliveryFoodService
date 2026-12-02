@@ -7,7 +7,26 @@ public sealed record CheckoutRequest(
     DeliveryType DeliveryType,
     PaymentType PaymentType,
     Guid? AddressId,
-    [StringLength(500)] string? Comment);
+    [StringLength(500)] string? Comment,
+    [Range(0, 100000)] decimal UseBonus = 0);
+
+public sealed record PriceAdjustmentDto(string Code, string Description, decimal Amount);
+
+public sealed record CheckoutQuoteDto(
+    Guid RestaurantId,
+    string RestaurantName,
+    string DeliveryType,
+    double DistanceKm,
+    decimal Subtotal,
+    decimal DeliveryFee,
+    decimal Discount,
+    decimal BonusUsed,
+    decimal Total,
+    int EstimatedMinutes,
+    decimal AvailableBonus,
+    IReadOnlyList<PriceAdjustmentDto> Adjustments,
+    bool CanPlaceOrder,
+    string? ValidationError);
 
 public sealed record OrderSummaryDto(
     Guid Id,
@@ -35,6 +54,7 @@ public sealed record OrderDetailsDto(
     string Status,
     string DeliveryType,
     string PaymentType,
+    string? PaymentStatus,
     string? DeliveryAddress,
     double? DeliveryLatitude,
     double? DeliveryLongitude,

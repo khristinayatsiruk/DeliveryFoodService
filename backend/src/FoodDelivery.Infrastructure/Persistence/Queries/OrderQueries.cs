@@ -77,6 +77,7 @@ public sealed class OrderQueries : IOrderQueries
             .Include(o => o.StatusHistory)
             .Include(o => o.Restaurant)
             .Include(o => o.Customer)
+            .Include(o => o.Payment)
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
 
@@ -95,6 +96,7 @@ public sealed class OrderQueries : IOrderQueries
             order.Status.ToString(),
             order.DeliveryType.ToString(),
             order.PaymentType.ToString(),
+            order.Payment?.Status.ToString(),
             order.DeliveryAddress,
             order.DeliveryLatitude,
             order.DeliveryLongitude,

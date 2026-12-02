@@ -45,6 +45,15 @@ public class Order : Entity
         Total = Math.Max(0, Subtotal + DeliveryFee - Discount - BonusUsed);
     }
 
+    public void ApplyPricing(decimal deliveryFee, decimal discount, decimal bonusUsed, DateTime estimatedDeliveryAt)
+    {
+        DeliveryFee = deliveryFee;
+        Discount = discount;
+        BonusUsed = bonusUsed;
+        EstimatedDeliveryAt = estimatedDeliveryAt;
+        RecalculateTotal();
+    }
+
     public void Place()
     {
         if (StatusHistory.Count > 0)
@@ -72,6 +81,12 @@ public class Order : Entity
     internal void TransitionTo(OrderStatus status)
     {
         Status = status;
+
+        if (status == OrderStatus.Delivered && Payment is { Method: PaymentType.Cash, Status: PaymentStatus.Pending } cashPayment)
+        {
+            cashPayment.MarkPaid(null, DateTime.UtcNow);
+        }
+
         StatusHistory.Add(new OrderStatusHistory { OrderId = Id, Status = status, ChangedAt = DateTime.UtcNow });
     }
 }

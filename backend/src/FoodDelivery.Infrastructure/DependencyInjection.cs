@@ -1,6 +1,10 @@
 using FoodDelivery.Application.Catalog;
 using FoodDelivery.Application.Common.Abstractions;
+using FoodDelivery.Application.Delivery;
+using FoodDelivery.Application.Payments;
 using FoodDelivery.Application.Orders;
+using FoodDelivery.Infrastructure.Delivery;
+using FoodDelivery.Infrastructure.Payments;
 using FoodDelivery.Infrastructure.Persistence;
 using FoodDelivery.Infrastructure.Persistence.Queries;
 using FoodDelivery.Infrastructure.Persistence.Repositories;
@@ -32,11 +36,17 @@ public static class DependencyInjection
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrderQueries, OrderQueries>();
+        services.AddScoped<IBonusTransactionRepository, BonusTransactionRepository>();
+        services.AddScoped<IDeliveryTariffRepository, DeliveryTariffRepository>();
+        services.AddSingleton<IDeliveryTariffProvider, DeliveryTariffProvider>();
+        services.AddSingleton<FakeLiqPayClient>();
+        services.AddSingleton<IPaymentGateway, LiqPayGatewayAdapter>();
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.Configure<CatalogOptions>(configuration.GetSection(CatalogOptions.SectionName));
         services.Configure<OrderingOptions>(configuration.GetSection(OrderingOptions.SectionName));
+        services.Configure<FakeLiqPayOptions>(configuration.GetSection(FakeLiqPayOptions.SectionName));
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IRestaurantClock, RestaurantClock>();

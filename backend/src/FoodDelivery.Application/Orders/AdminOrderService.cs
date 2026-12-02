@@ -8,12 +8,14 @@ public sealed class AdminOrderService : IAdminOrderService
 {
     private readonly IOrderRepository _orders;
     private readonly IOrderQueries _queries;
+    private readonly IOrderCancellation _cancellation;
     private readonly IUnitOfWork _unitOfWork;
 
-    public AdminOrderService(IOrderRepository orders, IOrderQueries queries, IUnitOfWork unitOfWork)
+    public AdminOrderService(IOrderRepository orders, IOrderQueries queries, IOrderCancellation cancellation, IUnitOfWork unitOfWork)
     {
         _orders = orders;
         _queries = queries;
+        _cancellation = cancellation;
         _unitOfWork = unitOfWork;
     }
 
@@ -41,7 +43,7 @@ public sealed class AdminOrderService : IAdminOrderService
                 order.MarkDelivered();
                 break;
             case OrderAction.Cancel:
-                order.Cancel();
+                await _cancellation.CancelAsync(order, cancellationToken);
                 break;
             default:
                 throw new BadRequestException("Unknown action.");

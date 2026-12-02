@@ -12,17 +12,23 @@ namespace FoodDelivery.Api.Controllers;
 public sealed class OrdersController : ControllerBase
 {
     private readonly IOrderService _orderService;
+    private readonly ICheckoutFacade _checkout;
 
-    public OrdersController(IOrderService orderService)
+    public OrdersController(IOrderService orderService, ICheckoutFacade checkout)
     {
         _orderService = orderService;
+        _checkout = checkout;
     }
+
+    [HttpPost("quote")]
+    public async Task<ActionResult<CheckoutQuoteDto>> Quote(CheckoutRequest request, CancellationToken cancellationToken) =>
+        Ok(await _checkout.QuoteAsync(request, cancellationToken));
 
     [HttpPost("checkout")]
     [ProducesResponseType<OrderDetailsDto>(StatusCodes.Status201Created)]
     public async Task<ActionResult<OrderDetailsDto>> Checkout(CheckoutRequest request, CancellationToken cancellationToken)
     {
-        var order = await _orderService.CheckoutAsync(request, cancellationToken);
+        var order = await _checkout.PlaceOrderAsync(request, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = order.Id }, order);
     }
 
