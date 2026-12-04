@@ -1,12 +1,15 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using FoodDelivery.Api.Extensions;
+using FoodDelivery.Api.Hubs;
 using FoodDelivery.Api.Infrastructure;
 using FoodDelivery.Api.Services;
 using FoodDelivery.Application;
 using FoodDelivery.Application.Common.Abstractions;
+using FoodDelivery.Application.Notifications;
 using FoodDelivery.Infrastructure;
 using FoodDelivery.Infrastructure.Persistence;
+using Microsoft.AspNetCore.SignalR;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
@@ -18,6 +21,10 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddSignalR()
+    .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddSingleton<IUserIdProvider, SubjectUserIdProvider>();
+builder.Services.AddSingleton<INotifier, SignalRNotifier>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddControllers()
@@ -45,6 +52,7 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<NotificationsHub>(NotificationsHub.Path);
 app.MapHealthChecks("/health");
 
 app.Run();

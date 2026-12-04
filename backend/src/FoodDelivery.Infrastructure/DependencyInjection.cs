@@ -1,6 +1,8 @@
 using FoodDelivery.Application.Catalog;
 using FoodDelivery.Application.Common.Abstractions;
 using FoodDelivery.Application.Delivery;
+using FoodDelivery.Application.Loyalty;
+using FoodDelivery.Application.Notifications;
 using FoodDelivery.Application.Payments;
 using FoodDelivery.Application.Orders;
 using FoodDelivery.Infrastructure.Delivery;
@@ -27,7 +29,7 @@ public static class DependencyInjection
         services.AddDbContext<FoodDeliveryDbContext>(options =>
             options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention());
 
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<FoodDeliveryDbContext>());
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRestaurantRepository, RestaurantRepository>();
         services.AddScoped<IDishRepository, DishRepository>();
@@ -37,6 +39,9 @@ public static class DependencyInjection
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrderQueries, OrderQueries>();
         services.AddScoped<IBonusTransactionRepository, BonusTransactionRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationQueries, NotificationQueries>();
+        services.AddScoped<ILoyaltyQueries, LoyaltyQueries>();
         services.AddScoped<IDeliveryTariffRepository, DeliveryTariffRepository>();
         services.AddSingleton<IDeliveryTariffProvider, DeliveryTariffProvider>();
         services.AddSingleton<FakeLiqPayClient>();
@@ -46,6 +51,7 @@ public static class DependencyInjection
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.Configure<CatalogOptions>(configuration.GetSection(CatalogOptions.SectionName));
         services.Configure<OrderingOptions>(configuration.GetSection(OrderingOptions.SectionName));
+        services.Configure<LoyaltyOptions>(configuration.GetSection(LoyaltyOptions.SectionName));
         services.Configure<FakeLiqPayOptions>(configuration.GetSection(FakeLiqPayOptions.SectionName));
 
         services.AddSingleton(TimeProvider.System);
