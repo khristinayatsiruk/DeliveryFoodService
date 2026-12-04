@@ -1,11 +1,14 @@
 using FoodDelivery.Domain.Common;
 using FoodDelivery.Domain.Enums;
+using FoodDelivery.Domain.Orders.Events;
 using FoodDelivery.Domain.Orders.States;
 
 namespace FoodDelivery.Domain.Entities;
 
 public class Order : Entity
 {
+    private readonly List<OrderStatusChanged> _pendingEvents = new();
+
     public Guid CustomerId { get; set; }
     public Guid RestaurantId { get; set; }
     public Guid? CourierId { get; private set; }
@@ -33,6 +36,15 @@ public class Order : Entity
     public List<DeliveryTrackingPoint> TrackingPoints { get; set; } = new();
 
     public IOrderState State => OrderStateFactory.For(Status);
+
+    public IReadOnlyCollection<OrderStatusChanged> PendingEvents => _pendingEvents;
+
+    public IReadOnlyList<OrderStatusChanged> DequeueEvents()
+    {
+        var events = _pendingEvents.ToList();
+        _pendingEvents.Clear();
+        return events;
+    }
 
     public GeoPoint? DeliveryLocation =>
         DeliveryLatitude is { } lat && DeliveryLongitude is { } lng ? new GeoPoint(lat, lng) : null;
@@ -68,6 +80,7 @@ public class Order : Entity
 
         RecalculateTotal();
         StatusHistory.Add(new OrderStatusHistory { OrderId = Id, Status = Status, ChangedAt = CreatedAt });
+        Raise(null, Status);
     }
 
     public void Accept() => State.Accept(this);
@@ -80,6 +93,7 @@ public class Order : Entity
 
     internal void TransitionTo(OrderStatus status)
     {
+        var previous = Status;
         Status = status;
 
         if (status == OrderStatus.Delivered && Payment is { Method: PaymentType.Cash, Status: PaymentStatus.Pending } cashPayment)
@@ -88,5 +102,9 @@ public class Order : Entity
         }
 
         StatusHistory.Add(new OrderStatusHistory { OrderId = Id, Status = status, ChangedAt = DateTime.UtcNow });
+        Raise(previous, status);
     }
+
+    private void Raise(OrderStatus? previous, OrderStatus current) =>
+        _pendingEvents.Add(new OrderStatusChanged(Id, CustomerId, RestaurantId, CourierId, previous, current, Total, DateTime.UtcNow));
 }

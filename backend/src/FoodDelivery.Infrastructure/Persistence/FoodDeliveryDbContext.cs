@@ -1,4 +1,3 @@
-using FoodDelivery.Application.Common.Abstractions;
 using FoodDelivery.Domain.Common;
 using FoodDelivery.Domain.Entities;
 using FoodDelivery.Domain.Enums;
@@ -6,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoodDelivery.Infrastructure.Persistence;
 
-public class FoodDeliveryDbContext : DbContext, IUnitOfWork
+public class FoodDeliveryDbContext : DbContext
 {
     public FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> options) : base(options)
     {
