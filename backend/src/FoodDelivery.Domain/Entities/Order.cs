@@ -5,7 +5,7 @@ using FoodDelivery.Domain.Orders.States;
 
 namespace FoodDelivery.Domain.Entities;
 
-public class Order : Entity
+public class Order : Entity, IPrototype<Order>
 {
     private readonly List<OrderStatusChanged> _pendingEvents = new();
 
@@ -55,6 +55,51 @@ public class Order : Entity
     {
         Subtotal = CalculateSubtotal();
         Total = Math.Max(0, Subtotal + DeliveryFee - Discount - BonusUsed);
+    }
+
+    public Order Clone()
+    {
+        var copy = new Order
+        {
+            CustomerId = CustomerId,
+            RestaurantId = RestaurantId,
+            DeliveryType = DeliveryType,
+            PaymentType = PaymentType,
+            DeliveryAddress = DeliveryAddress,
+            DeliveryLatitude = DeliveryLatitude,
+            DeliveryLongitude = DeliveryLongitude,
+            Comment = Comment,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        foreach (var item in Items)
+        {
+            var itemCopy = item.Clone();
+            itemCopy.OrderId = copy.Id;
+            copy.Items.Add(itemCopy);
+        }
+
+        copy.RecalculateTotal();
+        return copy;
+    }
+
+    public void RefreshItemPrices(IReadOnlyDictionary<Guid, Dish> currentDishes)
+    {
+        if (StatusHistory.Count > 0)
+        {
+            throw new DomainException("Prices of a placed order cannot be changed.");
+        }
+
+        foreach (var item in Items)
+        {
+            if (currentDishes.TryGetValue(item.DishId, out var dish))
+            {
+                item.DishName = dish.Name;
+                item.UnitPrice = dish.Price;
+            }
+        }
+
+        RecalculateTotal();
     }
 
     public void ApplyPricing(decimal deliveryFee, decimal discount, decimal bonusUsed, DateTime estimatedDeliveryAt)
