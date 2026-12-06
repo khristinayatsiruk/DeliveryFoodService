@@ -1,5 +1,7 @@
 using FoodDelivery.Application.Common.Models;
 using FoodDelivery.Application.Orders;
+using FoodDelivery.Domain.Entities;
+using FoodDelivery.Domain.Enums;
 using FoodDelivery.Domain.Orders.States;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,6 +21,23 @@ public sealed class OrderQueries : IOrderQueries
         var page = new PageRequest(filter.Page, filter.PageSize);
         var orders = _context.Orders.AsNoTracking();
 
+        return await ToPageAsync(orders, filter, page, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<OrderSummaryDto>> GetActiveAsync(Guid customerId, CancellationToken cancellationToken = default)
+    {
+        var active = _context.Orders.AsNoTracking()
+            .Where(o => o.CustomerId == customerId && o.Status != OrderStatus.Delivered && o.Status != OrderStatus.Cancelled);
+        var page = await ToPageAsync(active, new OrderFilter(), new PageRequest(1, PageRequest.MaxPageSize), cancellationToken);
+        return page.Items;
+    }
+
+    private static async Task<PagedResult<OrderSummaryDto>> ToPageAsync(
+        IQueryable<Order> orders,
+        OrderFilter filter,
+        PageRequest page,
+        CancellationToken cancellationToken)
+    {
         if (filter.CustomerId is { } customerId)
         {
             orders = orders.Where(o => o.CustomerId == customerId);

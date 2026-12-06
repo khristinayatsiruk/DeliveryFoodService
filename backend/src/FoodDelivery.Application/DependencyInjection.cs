@@ -1,8 +1,10 @@
 using FoodDelivery.Application.Auth;
+using FoodDelivery.Application.Cabinet;
 using FoodDelivery.Application.Cart;
 using FoodDelivery.Application.Catalog;
 using FoodDelivery.Application.Delivery;
 using FoodDelivery.Application.Events;
+using FoodDelivery.Application.Favorites;
 using FoodDelivery.Application.Loyalty;
 using FoodDelivery.Application.Notifications;
 using FoodDelivery.Application.Statistics;
@@ -41,6 +43,8 @@ public static class DependencyInjection
         services.AddScoped<INotificationSender, NotificationSender>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<ILoyaltyService, LoyaltyService>();
+        services.AddScoped<IFavoritesService, FavoritesService>();
+        services.AddScoped<ICabinetService, CabinetService>();
         return services;
     }
 }
