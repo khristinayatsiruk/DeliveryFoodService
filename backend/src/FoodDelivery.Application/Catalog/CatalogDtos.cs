@@ -22,6 +22,7 @@ public sealed record RestaurantFilter
     public decimal? MinRating { get; init; }
     public bool OpenNow { get; init; }
     public bool IncludeInactive { get; init; }
+    public IReadOnlyCollection<Guid>? RestaurantIds { get; init; }
     public RestaurantSort Sort { get; init; } = RestaurantSort.Rating;
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;

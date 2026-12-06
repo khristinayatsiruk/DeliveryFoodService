@@ -29,6 +29,11 @@ public sealed class CatalogQueries : ICatalogQueries
             restaurants = restaurants.Where(r => r.IsActive);
         }
 
+        if (filter.RestaurantIds is { } restaurantIds)
+        {
+            restaurants = restaurants.Where(r => restaurantIds.Contains(r.Id));
+        }
+
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var pattern = $"%{EscapeLikePattern(filter.Search.Trim())}%";

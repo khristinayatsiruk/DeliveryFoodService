@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderQueries, OrderQueries>();
         services.AddScoped<IBonusTransactionRepository, BonusTransactionRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IFavoriteRepository, FavoriteRepository>();
         services.AddScoped<INotificationQueries, NotificationQueries>();
         services.AddScoped<ILoyaltyQueries, LoyaltyQueries>();
         services.AddScoped<IDeliveryTariffRepository, DeliveryTariffRepository>();

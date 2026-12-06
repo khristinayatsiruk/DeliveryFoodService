@@ -19,7 +19,7 @@ public sealed class AdminRestaurantsController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<PagedResult<RestaurantSummaryDto>>> Search([FromQuery] RestaurantFilter filter, CancellationToken cancellationToken) =>
-        Ok(await _adminCatalog.SearchAsync(filter, cancellationToken));
+        Ok(await _adminCatalog.SearchAsync(filter with { RestaurantIds = null }, cancellationToken));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<RestaurantDetailsDto>> Get(Guid id, CancellationToken cancellationToken) =>
