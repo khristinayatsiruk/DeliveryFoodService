@@ -29,3 +29,5 @@ public sealed record AddCartItemRequest(
     bool ReplaceCart);
 
 public sealed record UpdateCartItemRequest([Range(1, 50)] int Quantity);
+
+public sealed record RepeatToCartResult(CartDto Cart, IReadOnlyList<string> SkippedDishes);

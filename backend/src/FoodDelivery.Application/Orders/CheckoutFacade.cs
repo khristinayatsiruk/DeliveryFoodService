@@ -17,6 +17,8 @@ public sealed class CheckoutFacade : ICheckoutFacade
     private readonly IUserRepository _users;
     private readonly IOrderRepository _orders;
     private readonly IOrderQueries _queries;
+    private readonly IRestaurantRepository _restaurants;
+    private readonly IDishRepository _dishes;
     private readonly IBonusTransactionRepository _bonusTransactions;
     private readonly IOrderValidator _validator;
     private readonly IDeliveryStrategyFactory _deliveryStrategies;
@@ -32,6 +34,8 @@ public sealed class CheckoutFacade : ICheckoutFacade
         IUserRepository users,
         IOrderRepository orders,
         IOrderQueries queries,
+        IRestaurantRepository restaurants,
+        IDishRepository dishes,
         IBonusTransactionRepository bonusTransactions,
         IOrderValidator validator,
         IDeliveryStrategyFactory deliveryStrategies,
@@ -46,6 +50,8 @@ public sealed class CheckoutFacade : ICheckoutFacade
         _users = users;
         _orders = orders;
         _queries = queries;
+        _restaurants = restaurants;
+        _dishes = dishes;
         _bonusTransactions = bonusTransactions;
         _validator = validator;
         _deliveryStrategies = deliveryStrategies;
@@ -59,13 +65,40 @@ public sealed class CheckoutFacade : ICheckoutFacade
 
     public async Task<CheckoutQuoteDto> QuoteAsync(CheckoutRequest request, CancellationToken cancellationToken = default)
     {
-        var draft = await PrepareAsync(request, cancellationToken);
+        var draft = await PrepareFromCartAsync(request, cancellationToken);
         return ToQuote(draft);
     }
 
     public async Task<OrderDetailsDto> PlaceOrderAsync(CheckoutRequest request, CancellationToken cancellationToken = default)
     {
-        var draft = await PrepareAsync(request, cancellationToken);
+        var draft = await PrepareFromCartAsync(request, cancellationToken);
+        return await CompleteAsync(draft, cancellationToken);
+    }
+
+    public async Task<OrderDetailsDto> ReorderAsync(Guid orderId, ReorderRequest request, CancellationToken cancellationToken = default)
+    {
+        var customer = await LoadCustomerAsync(cancellationToken);
+
+        var original = await _orders.GetWithItemsAsync(orderId, cancellationToken);
+        if (original is null || original.CustomerId != customer.Id)
+        {
+            throw new NotFoundException("Order not found.");
+        }
+
+        var restaurant = await _restaurants.GetByIdAsync(original.RestaurantId, cancellationToken)
+            ?? throw new NotFoundException("Restaurant not found.");
+        var dishes = await _dishes.GetByIdsAsync(original.Items.Select(i => i.DishId), cancellationToken);
+
+        var order = original.Clone();
+        order.PaymentType = request.PaymentType ?? original.PaymentType;
+        order.RefreshItemPrices(dishes.ToDictionary(d => d.Id));
+
+        var draft = Evaluate(order, customer, restaurant, dishes, request.UseBonus, new List<CartItem>());
+        return await CompleteAsync(draft, cancellationToken);
+    }
+
+    private async Task<OrderDetailsDto> CompleteAsync(CheckoutDraft draft, CancellationToken cancellationToken)
+    {
         if (!draft.Validation.IsValid)
         {
             throw new BadRequestException(draft.Validation.Error!);
@@ -83,28 +116,27 @@ public sealed class CheckoutFacade : ICheckoutFacade
 
         RedeemBonus(draft.Customer, order);
         _orders.Add(order);
-        _cart.RemoveRange(draft.CartItems);
+        if (draft.CartItems.Count > 0)
+        {
+            _cart.RemoveRange(draft.CartItems);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return await _queries.GetDetailsAsync(order.Id, cancellationToken)
             ?? throw new NotFoundException("Order not found.");
     }
 
-    private async Task<CheckoutDraft> PrepareAsync(CheckoutRequest request, CancellationToken cancellationToken)
+    private async Task<CheckoutDraft> PrepareFromCartAsync(CheckoutRequest request, CancellationToken cancellationToken)
     {
-        if (!_currentUser.IsAuthenticated)
-        {
-            throw new UnauthorizedException("Authentication is required.");
-        }
+        var customer = await LoadCustomerAsync(cancellationToken);
 
-        var cartItems = await _cart.GetItemsAsync(_currentUser.Id, cancellationToken);
+        var cartItems = await _cart.GetItemsAsync(customer.Id, cancellationToken);
         if (cartItems.Count == 0)
         {
             throw new BadRequestException("Cart is empty.");
         }
 
-        var customer = await _users.GetWithAddressesAsync(_currentUser.Id, cancellationToken)
-            ?? throw new NotFoundException("User not found.");
         var restaurant = cartItems[0].Dish!.Restaurant!;
 
         var builder = new OrderBuilder()
@@ -120,26 +152,46 @@ public sealed class CheckoutFacade : ICheckoutFacade
             builder.DeliverTo($"{address.Street}, {address.City}", address.Location);
         }
 
-        var order = builder.Build();
+        return Evaluate(builder.Build(), customer, restaurant, cartItems.Select(i => i.Dish!).ToList(), request.UseBonus, cartItems);
+    }
 
+    private CheckoutDraft Evaluate(
+        Order order,
+        User customer,
+        Restaurant restaurant,
+        IReadOnlyCollection<Dish> dishes,
+        decimal requestedBonus,
+        List<CartItem> cartItems)
+    {
         var validation = _validator.Validate(new OrderValidationContext(
             order,
             restaurant,
-            cartItems.Select(i => i.Dish!).ToList(),
+            dishes,
             _clock.LocalTimeNow(),
             _options.MaxDeliveryDistanceKm));
 
         var deliveryContext = new DeliveryContext(restaurant, order.DeliveryLocation);
-        var delivery = _deliveryStrategies.Create(request.DeliveryType).Quote(deliveryContext);
+        var delivery = _deliveryStrategies.Create(order.DeliveryType).Quote(deliveryContext);
 
         var price = _priceCalculator.Calculate(new PriceContext(
             order.CalculateSubtotal(),
             delivery.Fee,
             customer.LoyaltyCard,
             customer.BonusBalance,
-            request.UseBonus));
+            requestedBonus));
 
         return new CheckoutDraft(order, customer, restaurant, cartItems, validation, deliveryContext, delivery, price);
+    }
+
+    private async Task<User> LoadCustomerAsync(CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsAuthenticated)
+        {
+            throw new UnauthorizedException("Authentication is required.");
+        }
+
+        return await _users.GetWithAddressesAsync(_currentUser.Id, cancellationToken)
+            ?? throw new NotFoundException("User not found.");
     }
 
     private void RedeemBonus(User customer, Order order)

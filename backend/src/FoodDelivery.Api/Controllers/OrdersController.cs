@@ -43,6 +43,14 @@ public sealed class OrdersController : ControllerBase
     public async Task<ActionResult<OrderDetailsDto>> Get(Guid id, CancellationToken cancellationToken) =>
         Ok(await _orderService.GetMyOrderAsync(id, cancellationToken));
 
+    [HttpPost("{id:guid}/reorder")]
+    [ProducesResponseType<OrderDetailsDto>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<OrderDetailsDto>> Reorder(Guid id, ReorderRequest request, CancellationToken cancellationToken)
+    {
+        var order = await _checkout.ReorderAsync(id, request, cancellationToken);
+        return CreatedAtAction(nameof(Get), new { id = order.Id }, order);
+    }
+
     [HttpPost("{id:guid}/cancel")]
     public async Task<ActionResult<OrderDetailsDto>> Cancel(Guid id, CancellationToken cancellationToken) =>
         Ok(await _orderService.CancelMyOrderAsync(id, cancellationToken));

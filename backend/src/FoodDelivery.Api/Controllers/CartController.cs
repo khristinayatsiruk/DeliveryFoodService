@@ -32,6 +32,10 @@ public sealed class CartController : ControllerBase
     public async Task<ActionResult<CartDto>> RemoveItem(Guid id, CancellationToken cancellationToken) =>
         Ok(await _cartService.RemoveItemAsync(id, cancellationToken));
 
+    [HttpPost("from-order/{orderId:guid}")]
+    public async Task<ActionResult<RepeatToCartResult>> RepeatOrder(Guid orderId, CancellationToken cancellationToken) =>
+        Ok(await _cartService.RepeatOrderAsync(orderId, cancellationToken));
+
     [HttpDelete]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Clear(CancellationToken cancellationToken)

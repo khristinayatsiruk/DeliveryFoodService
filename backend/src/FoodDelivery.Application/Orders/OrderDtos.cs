@@ -10,6 +10,10 @@ public sealed record CheckoutRequest(
     [StringLength(500)] string? Comment,
     [Range(0, 100000)] decimal UseBonus = 0);
 
+public sealed record ReorderRequest(
+    PaymentType? PaymentType,
+    [Range(0, 100000)] decimal UseBonus = 0);
+
 public sealed record PriceAdjustmentDto(string Code, string Description, decimal Amount);
 
 public sealed record CheckoutQuoteDto(

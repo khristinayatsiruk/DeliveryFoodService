@@ -10,13 +10,15 @@ public sealed class CartService : ICartService
 
     private readonly ICartRepository _cart;
     private readonly IDishRepository _dishes;
+    private readonly IOrderRepository _orders;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUser _currentUser;
 
-    public CartService(ICartRepository cart, IDishRepository dishes, IUnitOfWork unitOfWork, ICurrentUser currentUser)
+    public CartService(ICartRepository cart, IDishRepository dishes, IOrderRepository orders, IUnitOfWork unitOfWork, ICurrentUser currentUser)
     {
         _cart = cart;
         _dishes = dishes;
+        _orders = orders;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
     }
@@ -90,6 +92,46 @@ public sealed class CartService : ICartService
         var items = await LoadItemsAsync(cancellationToken);
         _cart.RemoveRange(items);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<RepeatToCartResult> RepeatOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
+    {
+        var items = await LoadItemsAsync(cancellationToken);
+
+        var order = await _orders.GetWithItemsAsync(orderId, cancellationToken);
+        if (order is null || order.CustomerId != _currentUser.Id)
+        {
+            throw new NotFoundException("Order not found.");
+        }
+
+        var dishes = (await _dishes.GetByIdsAsync(order.Items.Select(i => i.DishId), cancellationToken))
+            .ToDictionary(d => d.Id);
+
+        _cart.RemoveRange(items);
+        items.Clear();
+
+        var skipped = new List<string>();
+        foreach (var orderItem in order.Items)
+        {
+            if (!dishes.TryGetValue(orderItem.DishId, out var dish) || !dish.IsAvailable)
+            {
+                skipped.Add(orderItem.DishName);
+                continue;
+            }
+
+            var item = new CartItem { UserId = _currentUser.Id, DishId = dish.Id, Quantity = orderItem.Quantity, Dish = dish };
+            _cart.Add(item);
+            items.Add(item);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (items.Count > 0)
+        {
+            items = await _cart.GetItemsAsync(_currentUser.Id, cancellationToken);
+        }
+
+        return new RepeatToCartResult(ToDto(items), skipped);
     }
 
     private async Task<List<CartItem>> LoadItemsAsync(CancellationToken cancellationToken)

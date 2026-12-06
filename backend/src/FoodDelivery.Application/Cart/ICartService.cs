@@ -7,4 +7,5 @@ public interface ICartService
     Task<CartDto> UpdateItemAsync(Guid itemId, UpdateCartItemRequest request, CancellationToken cancellationToken = default);
     Task<CartDto> RemoveItemAsync(Guid itemId, CancellationToken cancellationToken = default);
     Task ClearAsync(CancellationToken cancellationToken = default);
+    Task<RepeatToCartResult> RepeatOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
 }

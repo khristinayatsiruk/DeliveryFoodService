@@ -21,5 +21,8 @@ public sealed class OrderRepository : IOrderRepository
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
 
+    public Task<Order?> GetWithItemsAsync(Guid id, CancellationToken cancellationToken = default) =>
+        _context.Orders.AsNoTracking().Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
     public void Add(Order order) => _context.Orders.Add(order);
 }
