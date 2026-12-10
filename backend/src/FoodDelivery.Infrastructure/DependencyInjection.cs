@@ -1,6 +1,9 @@
 using FoodDelivery.Application.Catalog;
 using FoodDelivery.Application.Common.Abstractions;
 using FoodDelivery.Application.Delivery;
+using FoodDelivery.Application.Delivery.Routing;
+using FoodDelivery.Application.Delivery.Tracking;
+using FoodDelivery.Infrastructure.Routing;
 using FoodDelivery.Application.Loyalty;
 using FoodDelivery.Application.Notifications;
 using FoodDelivery.Application.Payments;
@@ -41,6 +44,10 @@ public static class DependencyInjection
         services.AddScoped<IBonusTransactionRepository, BonusTransactionRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IFavoriteRepository, FavoriteRepository>();
+        services.AddScoped<ICourierRepository, CourierRepository>();
+        services.AddScoped<ITrackingQueries, TrackingQueries>();
+        services.AddSingleton<RouteSimulator>();
+        services.AddSingleton<IRoutingService, SimulatedRoutingAdapter>();
         services.AddScoped<INotificationQueries, NotificationQueries>();
         services.AddScoped<ILoyaltyQueries, LoyaltyQueries>();
         services.AddScoped<IDeliveryTariffRepository, DeliveryTariffRepository>();
@@ -52,6 +59,7 @@ public static class DependencyInjection
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.Configure<CatalogOptions>(configuration.GetSection(CatalogOptions.SectionName));
         services.Configure<OrderingOptions>(configuration.GetSection(OrderingOptions.SectionName));
+        services.Configure<TrackingOptions>(configuration.GetSection(TrackingOptions.SectionName));
         services.Configure<LoyaltyOptions>(configuration.GetSection(LoyaltyOptions.SectionName));
         services.Configure<FakeLiqPayOptions>(configuration.GetSection(FakeLiqPayOptions.SectionName));
 

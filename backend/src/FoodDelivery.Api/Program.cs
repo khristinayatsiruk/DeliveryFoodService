@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using FoodDelivery.Api.Extensions;
 using FoodDelivery.Api.Hubs;
+using FoodDelivery.Api.Workers;
 using FoodDelivery.Api.Infrastructure;
 using FoodDelivery.Api.Services;
 using FoodDelivery.Application;
@@ -25,6 +26,7 @@ builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IUserIdProvider, SubjectUserIdProvider>();
 builder.Services.AddSingleton<INotifier, SignalRNotifier>();
+builder.Services.AddHostedService<DeliverySimulationWorker>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddControllers()

@@ -1,4 +1,5 @@
 using FoodDelivery.Application.Common.Models;
+using FoodDelivery.Application.Delivery.Tracking;
 using FoodDelivery.Application.Orders;
 using FoodDelivery.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -13,11 +14,13 @@ public sealed class OrdersController : ControllerBase
 {
     private readonly IOrderService _orderService;
     private readonly ICheckoutFacade _checkout;
+    private readonly ITrackingService _tracking;
 
-    public OrdersController(IOrderService orderService, ICheckoutFacade checkout)
+    public OrdersController(IOrderService orderService, ICheckoutFacade checkout, ITrackingService tracking)
     {
         _orderService = orderService;
         _checkout = checkout;
+        _tracking = tracking;
     }
 
     [HttpPost("quote")]
@@ -42,6 +45,10 @@ public sealed class OrdersController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OrderDetailsDto>> Get(Guid id, CancellationToken cancellationToken) =>
         Ok(await _orderService.GetMyOrderAsync(id, cancellationToken));
+
+    [HttpGet("{id:guid}/tracking")]
+    public async Task<ActionResult<OrderTrackingDto>> GetTracking(Guid id, CancellationToken cancellationToken) =>
+        Ok(await _tracking.GetForCustomerAsync(id, cancellationToken));
 
     [HttpPost("{id:guid}/reorder")]
     [ProducesResponseType<OrderDetailsDto>(StatusCodes.Status201Created)]
