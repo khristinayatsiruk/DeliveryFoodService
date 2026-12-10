@@ -13,6 +13,7 @@ import type {
   OrderDetails,
   OrderStatus,
   OrderSummary,
+  OrderTracking,
   PagedResult,
   PaymentType,
   RepeatToCartResult,
@@ -65,6 +66,7 @@ export const ordersApi = {
   list: (status: OrderStatus | undefined, page: number) =>
     http.get<PagedResult<OrderSummary>>('/api/orders', { status, page, pageSize: 10 }),
   get: (id: string) => http.get<OrderDetails>(`/api/orders/${id}`),
+  tracking: (id: string) => http.get<OrderTracking>(`/api/orders/${id}/tracking`),
   cancel: (id: string) => http.post<OrderDetails>(`/api/orders/${id}/cancel`),
   reorder: (id: string, paymentType: PaymentType | null) =>
     http.post<OrderDetails>(`/api/orders/${id}/reorder`, { paymentType, useBonus: 0 })

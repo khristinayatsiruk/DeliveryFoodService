@@ -253,3 +253,48 @@ export interface CabinetOverview {
   favoritesCount: number
   unreadNotifications: number
 }
+
+export interface GeoPointDto {
+  latitude: number
+  longitude: number
+}
+
+export interface TrackingPlace extends GeoPointDto {
+  name: string
+}
+
+export interface TrackingCourier {
+  id: string
+  fullName: string
+  phone: string | null
+  vehicle: 'Bicycle' | 'Scooter' | 'Car'
+  latitude: number | null
+  longitude: number | null
+}
+
+export interface OrderTracking {
+  orderId: string
+  status: OrderStatus
+  deliveryType: DeliveryType
+  restaurant: TrackingPlace
+  destination: TrackingPlace | null
+  courier: TrackingCourier | null
+  route: GeoPointDto[]
+  traveled: GeoPointDto[]
+  distanceKm: number | null
+  remainingKm: number | null
+  progress: number
+  estimatedArrivalAt: string | null
+  isLive: boolean
+}
+
+export interface CourierLocationPush {
+  orderId: string
+  courierId: string
+  latitude: number
+  longitude: number
+  progress: number
+  remainingKm: number
+  estimatedArrivalAt: string
+  recordedAt: string
+}

@@ -345,3 +345,22 @@ a.stat:hover { text-decoration: none; border-color: var(--primary); }
   .timeline li, .timeline li:first-child, .timeline li:last-child { flex-direction: row; align-items: center; text-align: left; }
   .floating-cart { width: calc(100% - 2rem); justify-content: space-between; }
 }
+
+.map { width: 100%; height: 340px; border-radius: var(--radius-sm); border: 1px solid var(--line); z-index: 0; }
+.map-picker { height: 260px; }
+.map-pin-wrap { background: none; border: none; }
+.map-pin { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); border: 3px solid var(--text); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); font-size: 1.2rem; }
+.map-pin-restaurant { border-color: var(--text); }
+.map-pin-home { border-color: var(--success); }
+.map-pin-courier { border-color: var(--primary); background: var(--primary-soft); transition: transform 0.3s; }
+.leaflet-marker-icon.map-pin-wrap { transition: transform 1.8s linear; }
+.leaflet-dragging .leaflet-marker-icon.map-pin-wrap, .leaflet-zoom-anim .leaflet-marker-icon.map-pin-wrap { transition: none; }
+.tracking-card .map { margin-bottom: 0.9rem; }
+.tracking-info { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.tracking-eta { display: flex; align-items: baseline; gap: 0.6rem; }
+.tracking-eta span { color: var(--muted); }
+.progress { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 0.8rem; }
+.progress span { display: block; height: 100%; background: var(--primary); border-radius: 3px; transition: width 1.8s linear; }
+.live-badge { color: var(--success); font-size: 0.82rem; font-weight: 700; animation: blink 1s ease-out; }
+@keyframes blink { from { opacity: 0.3; } }
+.picker-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
