@@ -8,4 +8,5 @@ public sealed class SeedOptions
     public string AdminPassword { get; init; } = string.Empty;
     public string AdminFullName { get; init; } = "Administrator";
     public bool DemoCatalog { get; init; } = true;
+    public string CourierPassword { get; init; } = string.Empty;
 }

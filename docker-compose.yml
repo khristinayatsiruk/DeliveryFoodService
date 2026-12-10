@@ -23,6 +23,7 @@ services:
       Jwt__Secret: ${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
       Seed__AdminEmail: ${ADMIN_EMAIL:-admin@fooddelivery.local}
       Seed__AdminPassword: ${ADMIN_PASSWORD:-Admin12345!}
+      Seed__CourierPassword: ${COURIER_PASSWORD:-Courier12345!}
     ports:
       - "5080:8080"
     depends_on:

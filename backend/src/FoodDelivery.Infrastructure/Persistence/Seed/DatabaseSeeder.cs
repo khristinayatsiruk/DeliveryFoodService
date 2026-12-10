@@ -31,6 +31,7 @@ public sealed class DatabaseSeeder
         await SeedAdminAsync(cancellationToken);
         await SeedDeliveryTariffsAsync(cancellationToken);
         await SeedCatalogAsync(cancellationToken);
+        await SeedCouriersAsync(cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
     }
 
@@ -66,6 +67,31 @@ public sealed class DatabaseSeeder
 
         _context.Restaurants.AddRange(CatalogSeedData.Create());
         _logger.LogInformation("Seeded demo catalog");
+    }
+
+    private async Task SeedCouriersAsync(CancellationToken cancellationToken)
+    {
+        if (!_options.DemoCatalog || string.IsNullOrWhiteSpace(_options.CourierPassword) || await _context.Couriers.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var couriers = new (string Email, string Name, string Phone, VehicleType Vehicle, double Lat, double Lng)[]
+        {
+            ("andrii.courier@fooddelivery.local", "Андрій Коваль", "+380671112233", VehicleType.Bicycle, 49.8431, 24.0262),
+            ("marta.courier@fooddelivery.local", "Марта Савчук", "+380632223344", VehicleType.Scooter, 49.8357, 24.0145),
+            ("oleh.courier@fooddelivery.local", "Олег Бондар", "+380503334455", VehicleType.Car, 49.8502, 24.0228)
+        };
+
+        var hash = _passwordHasher.Hash(_options.CourierPassword);
+        foreach (var c in couriers)
+        {
+            var user = new User { Email = c.Email, PasswordHash = hash, FullName = c.Name, Phone = c.Phone, Role = UserRole.Courier };
+            _context.Users.Add(user);
+            _context.Couriers.Add(new Courier { UserId = user.Id, Vehicle = c.Vehicle, CurrentLatitude = c.Lat, CurrentLongitude = c.Lng });
+        }
+
+        _logger.LogInformation("Seeded {Count} demo couriers", couriers.Length);
     }
 
     private async Task SeedDeliveryTariffsAsync(CancellationToken cancellationToken)
