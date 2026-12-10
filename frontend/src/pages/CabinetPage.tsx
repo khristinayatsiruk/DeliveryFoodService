@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { cabinetApi, favoritesApi, loyaltyApi, profileApi } from '../api/endpoints'
 import type { Address, AddressRequest, LoyaltySummary } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { LocationPicker } from '../components/maps'
 import { RestaurantCard } from '../components/RestaurantCard'
 import { useToast } from '../components/Toasts'
 import { EmptyState, ErrorState, Modal, Pagination, Spinner } from '../components/ui'
@@ -213,12 +214,15 @@ function AddressForm({ initial, onClose, onSaved }: { initial: Address | null; o
         <label className="field"><span>Місто</span><input value={form.city} maxLength={128} onChange={e => set('city', e.target.value)} /></label>
       </div>
       <label className="field"><span>Вулиця, будинок, квартира</span><input value={form.street} maxLength={256} onChange={e => set('street', e.target.value)} placeholder="вул. Городоцька, 15, кв. 4" /></label>
-      <div className="grid-2">
-        <label className="field"><span>Широта</span><input type="number" step="0.000001" value={form.latitude} onChange={e => set('latitude', Number(e.target.value))} /></label>
-        <label className="field"><span>Довгота</span><input type="number" step="0.000001" value={form.longitude} onChange={e => set('longitude', Number(e.target.value))} /></label>
+      <div className="field">
+        <span>Точка на карті</span>
+        <LocationPicker value={form} onChange={p => setForm(f => ({ ...f, ...p }))} />
+        <div className="picker-row">
+          <span className="muted small">{form.latitude.toFixed(5)}, {form.longitude.toFixed(5)} · клікніть або перетягніть мітку</span>
+          <button className="btn btn-ghost btn-sm" onClick={locate} disabled={locating}>{locating ? 'Визначаємо…' : '📍 Я тут'}</button>
+        </div>
       </div>
-      <button className="btn btn-ghost btn-sm" onClick={locate} disabled={locating}>{locating ? 'Визначаємо…' : '📍 Моє місцезнаходження'}</button>
-      <p className="muted small">Координати потрібні, щоб розрахувати відстань і вартість доставки (зона доставки — до 15 км від закладу).</p>
+      <p className="muted small">За точкою рахуємо відстань і вартість доставки (зона доставки — до 15 км від закладу).</p>
       <label className="check">
         <input type="checkbox" checked={form.isDefault} onChange={e => set('isDefault', e.target.checked)} />
         <span>Адреса за замовчуванням</span>

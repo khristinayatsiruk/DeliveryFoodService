@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from '@microsoft/signalr'
 import { notificationsApi } from '../api/endpoints'
-import type { Notification, OrderStatusPush } from '../api/types'
+import type { CourierLocationPush, Notification, OrderStatusPush } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/Toasts'
 
 type OrderListener = (update: OrderStatusPush) => void
+type LocationListener = (location: CourierLocationPush) => void
 
 interface NotificationsState {
   unread: number
@@ -14,6 +15,7 @@ interface NotificationsState {
   refreshUnread: () => Promise<void>
   setUnread: (count: number) => void
   subscribeOrders: (listener: OrderListener) => () => void
+  subscribeLocations: (listener: LocationListener) => () => void
 }
 
 const NotificationsContext = createContext<NotificationsState | null>(null)
@@ -31,6 +33,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [live, setLive] = useState(false)
   const [latest, setLatest] = useState<Notification[]>([])
   const listeners = useRef(new Set<OrderListener>())
+  const locationListeners = useRef(new Set<LocationListener>())
 
   const refreshUnread = useCallback(async () => {
     if (!token) return
@@ -64,6 +67,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     connection.on('orderStatus', (update: OrderStatusPush) => {
       listeners.current.forEach(listener => listener(update))
     })
+    connection.on('courierLocation', (location: CourierLocationPush) => {
+      locationListeners.current.forEach(listener => listener(location))
+    })
     connection.onreconnecting(() => setLive(false))
     connection.onreconnected(() => {
       setLive(true)
@@ -90,14 +96,22 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const subscribeLocations = useCallback((listener: LocationListener) => {
+    locationListeners.current.add(listener)
+    return () => {
+      locationListeners.current.delete(listener)
+    }
+  }, [])
+
   const value = useMemo<NotificationsState>(() => ({
     unread,
     live,
     latest,
     refreshUnread,
     setUnread,
-    subscribeOrders
-  }), [unread, live, latest, refreshUnread, subscribeOrders])
+    subscribeOrders,
+    subscribeLocations
+  }), [unread, live, latest, refreshUnread, subscribeOrders, subscribeLocations])
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>
 }
@@ -113,4 +127,11 @@ export function useOrderUpdates(listener: OrderListener) {
   const ref = useRef(listener)
   ref.current = listener
   useEffect(() => subscribeOrders(update => ref.current(update)), [subscribeOrders])
+}
+
+export function useCourierLocations(listener: LocationListener) {
+  const { subscribeLocations } = useNotifications()
+  const ref = useRef(listener)
+  ref.current = listener
+  useEffect(() => subscribeLocations(location => ref.current(location)), [subscribeLocations])
 }

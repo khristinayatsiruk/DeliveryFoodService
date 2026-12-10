@@ -5,6 +5,7 @@ import type { OrderDetails, OrderStatus, PaymentType } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { useToast } from '../components/Toasts'
+import { OrderTrackingCard } from '../components/OrderTrackingCard'
 import { BackLink, EmptyState, ErrorState, Modal, Spinner, StatusBadge } from '../components/ui'
 import { errorMessage } from '../lib/errors'
 import { deliveryLabels, formatDateTime, formatMoney, formatTime, paymentLabels, paymentStatusLabels, shortId, statusLabels } from '../lib/format'
@@ -163,6 +164,10 @@ export function OrderPage() {
               </p>
             )}
           </section>
+
+          {order.deliveryType !== 'Pickup' && order.status !== 'Cancelled' && (order.courierId || order.status !== 'Delivered') && (
+            <OrderTrackingCard orderId={order.id} />
+          )}
 
           <section className="card">
             <h3>Склад замовлення</h3>
