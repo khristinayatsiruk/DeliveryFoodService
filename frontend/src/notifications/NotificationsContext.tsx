@@ -27,7 +27,8 @@ const titles: Record<Notification['type'], string> = {
 }
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { token, isCustomer } = useAuth()
+  const { token, isCustomer, user } = useAuth()
+  const isAdmin = user?.role === 'Admin'
   const toast = useToast()
   const [unread, setUnread] = useState(0)
   const [live, setLive] = useState(false)
@@ -45,13 +46,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [token])
 
   useEffect(() => {
-    if (!token || !isCustomer) {
+    if (!token || !(isCustomer || isAdmin)) {
       setUnread(0)
       setLatest([])
       return
     }
 
-    void refreshUnread()
+    if (isCustomer) void refreshUnread()
 
     const connection: HubConnection = new HubConnectionBuilder()
       .withUrl('/hubs/notifications', { accessTokenFactory: () => token })
@@ -73,7 +74,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     connection.onreconnecting(() => setLive(false))
     connection.onreconnected(() => {
       setLive(true)
-      void refreshUnread()
+      if (isCustomer) void refreshUnread()
     })
     connection.onclose(() => setLive(false))
 
@@ -87,7 +88,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setLive(false)
       if (connection.state !== HubConnectionState.Disconnected) void connection.stop()
     }
-  }, [token, isCustomer, refreshUnread, toast])
+  }, [token, isCustomer, isAdmin, refreshUnread, toast])
 
   const subscribeOrders = useCallback((listener: OrderListener) => {
     listeners.current.add(listener)

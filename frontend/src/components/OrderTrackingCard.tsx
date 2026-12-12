@@ -9,8 +9,8 @@ import { Spinner } from './ui'
 
 const vehicleLabels: Record<string, string> = { Bicycle: 'на велосипеді', Scooter: 'на скутері', Car: 'на авто' }
 
-export function OrderTrackingCard({ orderId }: { orderId: string }) {
-  const { data, error, reload, setData } = useAsync(() => ordersApi.tracking(orderId), [orderId])
+export function OrderTrackingCard({ orderId, loader = ordersApi.tracking }: { orderId: string; loader?: (id: string) => Promise<OrderTracking> }) {
+  const { data, error, reload, setData } = useAsync(() => loader(orderId), [orderId])
   const [pulse, setPulse] = useState(0)
 
   useCourierLocations(location => {
@@ -29,6 +29,11 @@ export function OrderTrackingCard({ orderId }: { orderId: string }) {
 
   useOrderUpdates(update => {
     if (update.orderId === orderId) void reload()
+  })
+
+  const lastProgress = data?.progress ?? 0
+  useCourierLocations(location => {
+    if (location.orderId === orderId && location.progress >= 1 && lastProgress < 1) window.setTimeout(() => void reload(), 800)
   })
 
   if (error) return null

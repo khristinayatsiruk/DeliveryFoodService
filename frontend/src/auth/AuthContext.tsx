@@ -49,9 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => save(null), [save])
 
-  useEffect(() => {
-    configureApi(() => currentToken, logout)
-  }, [logout])
+  configureApi(() => currentToken, logout)
 
   useEffect(() => {
     if (!session) return

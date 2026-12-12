@@ -170,6 +170,8 @@ export interface OrderSummary {
   itemsCount: number
   createdAt: string
   estimatedDeliveryAt: string | null
+  customerName: string
+  courierName: string | null
 }
 
 export interface OrderItem {

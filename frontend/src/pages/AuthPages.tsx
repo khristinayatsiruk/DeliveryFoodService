@@ -27,7 +27,7 @@ export function LoginPage() {
     try {
       const user = await login(email.trim(), password)
       toast.success(`Вітаємо, ${user.fullName.split(' ')[0]}!`)
-      navigate(target, { replace: true })
+      navigate(user.role === 'Admin' && target === '/' ? '/admin' : target, { replace: true })
     } catch (err) {
       setError(err instanceof ApiError && err.status === 401 ? 'Невірний email або пароль.' : errorMessage(err, 'Не вдалося увійти.'))
     } finally {

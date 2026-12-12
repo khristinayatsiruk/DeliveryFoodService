@@ -46,6 +46,7 @@ function UserMenu() {
               <Link to="/cabinet/loyalty">Бонуси та картка</Link>
             </>
           )}
+          {user.role === 'Admin' && <Link to="/admin">Адмін-панель</Link>}
           <button onClick={() => { logout(); navigate('/') }}>Вийти</button>
         </div>
       )}
@@ -97,6 +98,7 @@ export function Layout() {
             <NavLink to="/" end>Заклади</NavLink>
             {isCustomer && <NavLink to="/orders">Замовлення</NavLink>}
             {isCustomer && <NavLink to="/cabinet">Кабінет</NavLink>}
+            {user?.role === 'Admin' && <NavLink to="/admin">Адмін-панель</NavLink>}
           </nav>
           <div className="header-actions">
             {isCustomer && (

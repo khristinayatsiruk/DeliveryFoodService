@@ -77,3 +77,19 @@ export const http = {
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
   del: <T>(path: string) => request<T>('DELETE', path)
 }
+
+export async function download(path: string, query?: Query) {
+  const headers: Record<string, string> = {}
+  const token = tokenSource()
+  if (token) headers.Authorization = `Bearer ${token}`
+  const response = await fetch(buildUrl(path, query), { headers })
+  if (!response.ok) throw await readError(response)
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1] ?? 'report.csv'
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = decodeURIComponent(name)
+  link.click()
+  URL.revokeObjectURL(url)
+}
