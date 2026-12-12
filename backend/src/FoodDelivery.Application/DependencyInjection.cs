@@ -1,4 +1,5 @@
 using FoodDelivery.Application.Auth;
+using FoodDelivery.Application.Admin;
 using FoodDelivery.Application.Cabinet;
 using FoodDelivery.Application.Cart;
 using FoodDelivery.Application.Catalog;
@@ -9,6 +10,8 @@ using FoodDelivery.Application.Events;
 using FoodDelivery.Application.Favorites;
 using FoodDelivery.Application.Loyalty;
 using FoodDelivery.Application.Notifications;
+using FoodDelivery.Application.Reports;
+using FoodDelivery.Application.Reports.Templates;
 using FoodDelivery.Application.Statistics;
 using FoodDelivery.Application.Payments;
 using FoodDelivery.Application.Pricing;
@@ -48,6 +51,12 @@ public static class DependencyInjection
         services.AddScoped<IDeliverySimulator, DeliverySimulator>();
         services.AddScoped<ITrackingService, TrackingService>();
         services.AddScoped<ICourierService, CourierService>();
+        services.AddScoped<IReport, SalesReport>();
+        services.AddScoped<IReport, PopularDishesReport>();
+        services.AddScoped<IReport, RestaurantRatingReport>();
+        services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+        services.AddScoped<IAdminUserService, AdminUserService>();
         services.AddSingleton<ILiveOrderMetrics, LiveOrderMetrics>();
         services.AddScoped<INotificationSender, NotificationSender>();
         services.AddScoped<INotificationService, NotificationService>();

@@ -42,7 +42,9 @@ public sealed record OrderSummaryDto(
     decimal Total,
     int ItemsCount,
     DateTime CreatedAt,
-    DateTime? EstimatedDeliveryAt);
+    DateTime? EstimatedDeliveryAt,
+    string CustomerName,
+    string? CourierName);
 
 public sealed record OrderItemDto(Guid DishId, string DishName, decimal UnitPrice, int Quantity, decimal Total);
 

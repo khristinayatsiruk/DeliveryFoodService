@@ -69,7 +69,9 @@ public sealed class OrderQueries : IOrderQueries
                 o.Total,
                 ItemsCount = o.Items.Sum(i => i.Quantity),
                 o.CreatedAt,
-                o.EstimatedDeliveryAt
+                o.EstimatedDeliveryAt,
+                CustomerName = o.Customer!.FullName,
+                CourierName = o.Courier == null ? null : o.Courier.User!.FullName
             })
             .ToListAsync(cancellationToken);
 
@@ -83,7 +85,9 @@ public sealed class OrderQueries : IOrderQueries
             o.Total,
             o.ItemsCount,
             o.CreatedAt,
-            o.EstimatedDeliveryAt)).ToList();
+            o.EstimatedDeliveryAt,
+            o.CustomerName,
+            o.CourierName)).ToList();
 
         return new PagedResult<OrderSummaryDto>(items, page.SafePage, page.SafePageSize, total);
     }

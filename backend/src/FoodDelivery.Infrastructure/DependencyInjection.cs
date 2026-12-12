@@ -1,11 +1,13 @@
 using FoodDelivery.Application.Catalog;
 using FoodDelivery.Application.Common.Abstractions;
+using FoodDelivery.Application.Admin;
 using FoodDelivery.Application.Delivery;
 using FoodDelivery.Application.Delivery.Routing;
 using FoodDelivery.Application.Delivery.Tracking;
 using FoodDelivery.Infrastructure.Routing;
 using FoodDelivery.Application.Loyalty;
 using FoodDelivery.Application.Notifications;
+using FoodDelivery.Application.Reports;
 using FoodDelivery.Application.Payments;
 using FoodDelivery.Application.Orders;
 using FoodDelivery.Infrastructure.Delivery;
@@ -46,6 +48,8 @@ public static class DependencyInjection
         services.AddScoped<IFavoriteRepository, FavoriteRepository>();
         services.AddScoped<ICourierRepository, CourierRepository>();
         services.AddScoped<ITrackingQueries, TrackingQueries>();
+        services.AddScoped<IReportDataSource, ReportDataSource>();
+        services.AddScoped<IAdminQueries, AdminQueries>();
         services.AddSingleton<RouteSimulator>();
         services.AddSingleton<IRoutingService, SimulatedRoutingAdapter>();
         services.AddScoped<INotificationQueries, NotificationQueries>();
