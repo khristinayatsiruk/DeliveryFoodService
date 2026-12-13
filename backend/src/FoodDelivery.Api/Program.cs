@@ -58,3 +58,5 @@ app.MapHub<NotificationsHub>(NotificationsHub.Path);
 app.MapHealthChecks("/health");
 
 app.Run();
+
+public partial class Program;
