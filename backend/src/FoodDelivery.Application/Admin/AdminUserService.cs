@@ -81,7 +81,7 @@ public sealed class AdminUserService : IAdminUserService
         _transactions.Add(new BonusTransaction
         {
             UserId = user.Id,
-            Amount = Math.Abs(request.Amount),
+            Amount = request.Amount,
             Type = request.Amount > 0 ? BonusTransactionType.Accrual : BonusTransactionType.Redemption
         });
 

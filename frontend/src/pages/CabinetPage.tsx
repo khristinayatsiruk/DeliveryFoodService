@@ -321,7 +321,7 @@ export function LoyaltyPage() {
                     <strong>{transactionLabels[t.type]}</strong>
                     <span className="muted small">{formatDateTime(t.createdAt)}{t.orderId && <> · <Link to={`/orders/${t.orderId}`}>замовлення</Link></>}</span>
                   </div>
-                  <strong className={t.type === 'Redemption' ? 'minus' : 'plus'}>{t.type === 'Redemption' ? '−' : '+'}{t.amount.toFixed(0)}</strong>
+                  <strong className={t.amount < 0 ? 'minus' : 'plus'}>{t.amount < 0 ? '−' : '+'}{Math.abs(t.amount).toFixed(0)}</strong>
                 </li>
               ))}
             </ul>

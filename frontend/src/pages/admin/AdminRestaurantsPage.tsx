@@ -247,7 +247,14 @@ function CategoryBlock({ restaurant, category, onChanged, onAddDish, onEditDish 
         </div>
       </div>
       {category.dishes.length === 0 ? <p className="muted">У категорії ще немає страв.</p> : (
-        <table className="table compact">
+        <table className="table compact menu-table">
+          <colgroup>
+            <col />
+            <col className="col-weight" />
+            <col className="col-price" />
+            <col className="col-stock" />
+            <col className="col-actions" />
+          </colgroup>
           <tbody>
             {category.dishes.map(d => (
               <tr key={d.id} className={d.isAvailable ? '' : 'inactive'}>

@@ -433,7 +433,13 @@ a.kpi:hover { text-decoration: none; border-color: #d8cbbb; }
 .table tr.inactive strong { text-decoration: line-through; text-decoration-color: rgba(122, 108, 95, 0.5); }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table.compact td { padding: 0.5rem 0.4rem; }
+.menu-table { table-layout: fixed; }
+.menu-table .col-weight { width: 80px; }
+.menu-table .col-price { width: 100px; }
+.menu-table .col-stock { width: 140px; }
+.menu-table .col-actions { width: 150px; }
 .table input { width: 120px; }
+.table input[type="checkbox"] { width: auto; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
