@@ -3,6 +3,11 @@ skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam shadowing false
 skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam defaultFontName Arial
+skinparam classFontSize 12
+skinparam classAttributeFontSize 11
 set separator none
 left to right direction
 
@@ -17,19 +22,9 @@ left to right direction
 !define ADAPTER #C9F1F1
 !define OBSERVER #B8E6B8
 !define TEMPLATE #FFF1C1
-!define SINGLETON #B0B0B0
+!define SINGLETON #C8C8C8
 
 package "FoodDelivery.Domain" {
-  enum UserRole {
-    Customer
-    Courier
-    Admin
-  }
-  enum LoyaltyCardType {
-    Standard
-    Regular
-    Premium
-  }
   enum OrderStatus {
     Created
     Accepted
@@ -38,92 +33,97 @@ package "FoodDelivery.Domain" {
     Delivered
     Cancelled
   }
-  enum DeliveryType {
+  enum LoyaltyCardType {
     Standard
-    Express
-    Pickup
-  }
-  enum PaymentType {
-    Online
-    Cash
+    Regular
+    Premium
   }
 
   class User {
-    +Id : Guid
     +Email : string
     +FullName : string
     +Role : UserRole
     +LoyaltyCard : LoyaltyCardType
     +BonusBalance : decimal
-    +Addresses : List<Address>
-    +FavoriteRestaurants : List<Restaurant>
-  }
-  class Address {
-    +Street : string
-    +City : string
-    +Location : GeoPoint
+    +AddAddress(...) : Address
+    +SetDefaultAddress(id : Guid)
   }
   class Restaurant {
-    +Id : Guid
     +Name : string
-    +Cuisine : string
+    +Cuisine : Cuisine
     +Rating : decimal
-    +AvgDeliveryMinutes : int
     +MinOrderAmount : decimal
-    +IsOpenAt(time : DateTime) : bool
+    +OpensAt : TimeOnly
+    +ClosesAt : TimeOnly
+    +Location : GeoPoint
+    +IsOpenAt(time : TimeOnly) : bool
+    +AddReview(review : Review)
   }
   class Dish {
-    +Id : Guid
     +Name : string
     +Price : decimal
     +IsAvailable : bool
   }
-  class Review {
-    +Rating : int
-    +Text : string
-  }
   class Courier {
-    +Id : Guid
+    +Vehicle : VehicleType
     +IsAvailable : bool
-    +CurrentLocation : GeoPoint
+    +CurrentLatitude : double?
+    +CurrentLongitude : double?
   }
-  class OrderItem {
-    +DishId : Guid
-    +DishName : string
-    +UnitPrice : decimal
-    +Quantity : int
-    +Total : decimal
+  class Payment {
+    +Method : PaymentType
+    +Status : PaymentStatus
+    +Amount : decimal
+    +MarkPaid(ref : string?, at : DateTime)
+    +MarkRefunded()
   }
 
   interface "IPrototype<T>" as IPrototype PROTOTYPE {
     +Clone() : T
   }
-
+  class OrderItem PROTOTYPE {
+    +DishName : string
+    +UnitPrice : decimal
+    +Quantity : int
+    +Clone() : OrderItem
+  }
   class Order PROTOTYPE {
-    +Id : Guid
-    +CustomerId : Guid
-    +RestaurantId : Guid
-    +CourierId : Guid?
-    +Items : List<OrderItem>
+    +Status : OrderStatus
     +DeliveryType : DeliveryType
     +PaymentType : PaymentType
-    +Price : PriceBreakdown
-    +Status : OrderStatus
-    -state : IOrderState
+    +Subtotal : decimal
+    +DeliveryFee : decimal
+    +Discount : decimal
+    +BonusUsed : decimal
+    +Total : decimal
+    +State : IOrderState
+    +Place()
     +Accept()
     +StartPreparing()
-    +StartDelivery(courier : Courier)
+    +StartDelivery(courierId : Guid)
     +MarkDelivered()
     +Cancel()
     +Clone() : Order
-    ~TransitionTo(state : IOrderState)
+    +RefreshItemPrices(dishes)
+    +DequeueEvents() : IReadOnlyList<OrderStatusChanged>
+    ~TransitionTo(status : OrderStatus)
+  }
+  class OrderStatusChanged <<record>> {
+    +OrderId : Guid
+    +CustomerId : Guid
+    +CourierId : Guid?
+    +OldStatus : OrderStatus?
+    +NewStatus : OrderStatus
+    +Total : decimal
   }
 
   interface IOrderState STATE {
     +Status : OrderStatus
+    +IsFinal : bool
+    +CanBeCancelled : bool
     +Accept(order : Order)
     +StartPreparing(order : Order)
-    +StartDelivery(order : Order, courier : Courier)
+    +StartDelivery(order : Order, courierId : Guid)
     +MarkDelivered(order : Order)
     +Cancel(order : Order)
   }
@@ -134,25 +134,42 @@ package "FoodDelivery.Domain" {
   class DeliveringState STATE
   class DeliveredState STATE
   class CancelledState STATE
-
-  class OrderStatusChanged {
-    +OrderId : Guid
-    +CustomerId : Guid
-    +OldStatus : OrderStatus
-    +NewStatus : OrderStatus
+  class OrderStateFactory STATE {
+    +{static} For(status : OrderStatus) : IOrderState
   }
 }
 
 package "FoodDelivery.Application" {
+  interface ICheckoutFacade FACADE {
+    +QuoteAsync(request) : CheckoutQuoteDto
+    +PlaceOrderAsync(request) : OrderDetailsDto
+    +ReorderAsync(orderId, request) : OrderDetailsDto
+  }
+  class CheckoutFacade FACADE
+
   class OrderBuilder BUILDER {
     +ForCustomer(user : User) : OrderBuilder
     +FromRestaurant(r : Restaurant) : OrderBuilder
-    +WithItems(items : IEnumerable<OrderItem>) : OrderBuilder
-    +DeliverTo(address : Address) : OrderBuilder
+    +AddItem(dish : Dish, qty : int) : OrderBuilder
+    +DeliverTo(address : string, point : GeoPoint) : OrderBuilder
     +WithDelivery(type : DeliveryType) : OrderBuilder
     +PayWith(type : PaymentType) : OrderBuilder
-    +WithComment(text : string) : OrderBuilder
+    +WithComment(text : string?) : OrderBuilder
     +Build() : Order
+  }
+
+  abstract class OrderValidationHandler CHAIN {
+    -next : OrderValidationHandler?
+    +SetNext(h : OrderValidationHandler) : OrderValidationHandler
+    +Handle(ctx : OrderValidationContext) : OrderValidationResult
+    #{abstract} Check(ctx : OrderValidationContext) : OrderValidationResult
+  }
+  class RestaurantOpenHandler CHAIN
+  class DishAvailabilityHandler CHAIN
+  class MinOrderAmountHandler CHAIN
+  class DeliveryAddressHandler CHAIN
+  class OrderValidator CHAIN {
+    +Validate(ctx) : OrderValidationResult
   }
 
   interface IDeliveryStrategy STRATEGY {
@@ -160,22 +177,32 @@ package "FoodDelivery.Application" {
     +CalculateFee(ctx : DeliveryContext) : decimal
     +EstimateTime(ctx : DeliveryContext) : TimeSpan
   }
+  abstract class TariffDeliveryStrategy STRATEGY
   class StandardDeliveryStrategy STRATEGY
   class ExpressDeliveryStrategy STRATEGY
   class PickupStrategy STRATEGY
-
-  interface IPaymentStrategy STRATEGY {
-    +Type : PaymentType
-    +PayAsync(order : Order) : Task<PaymentResult>
-  }
-  class OnlinePaymentStrategy STRATEGY
-  class CashOnDeliveryStrategy STRATEGY
-
   class DeliveryStrategyFactory FACTORY {
     +Create(type : DeliveryType) : IDeliveryStrategy
   }
+  interface IDeliveryTariffProvider SINGLETON {
+    +GetTariff(type : DeliveryType) : DeliveryTariff
+    +GetAll() : IReadOnlyList<DeliveryTariff>
+    +Invalidate()
+  }
+
+  interface IPaymentStrategy STRATEGY {
+    +Type : PaymentType
+    +PayAsync(order : Order) : Task<Payment>
+    +RefundAsync(payment : Payment) : Task
+  }
+  class OnlinePaymentStrategy STRATEGY
+  class CashOnDeliveryStrategy STRATEGY
   class PaymentStrategyFactory FACTORY {
     +Create(type : PaymentType) : IPaymentStrategy
+  }
+  interface IPaymentGateway ADAPTER {
+    +ChargeAsync(amount, reference, description) : GatewayResult
+    +RefundAsync(transactionRef, amount) : GatewayResult
   }
 
   interface IPriceCalculator DECORATOR {
@@ -183,30 +210,16 @@ package "FoodDelivery.Application" {
   }
   class BasePriceCalculator DECORATOR
   abstract class PriceCalculatorDecorator DECORATOR {
-    #inner : IPriceCalculator
+    -inner : IPriceCalculator
+    #{abstract} Adjust(price, ctx) : PriceBreakdown
   }
   class RegularCustomerDiscountDecorator DECORATOR
   class PremiumFreeDeliveryDecorator DECORATOR
   class BonusRedemptionDecorator DECORATOR
 
-  abstract class OrderValidationHandler CHAIN {
-    -next : OrderValidationHandler
-    +SetNext(h : OrderValidationHandler) : OrderValidationHandler
-    +Handle(order : Order) : ValidationResult
-    #Check(order : Order) : ValidationResult
-  }
-  class RestaurantOpenHandler CHAIN
-  class MinOrderAmountHandler CHAIN
-  class DishAvailabilityHandler CHAIN
-  class DeliveryZoneHandler CHAIN
-
-  class CheckoutFacade FACADE {
-    +PlaceOrderAsync(userId : Guid, request : CheckoutRequest) : Task<OrderDto>
-    +ReorderAsync(userId : Guid, orderId : Guid) : Task<OrderDto>
-  }
-
   interface IOrderEventPublisher OBSERVER {
-    +Subscribe(observer : IOrderObserver)
+    +Subscribe(o : IOrderObserver)
+    +Unsubscribe(o : IOrderObserver)
     +PublishAsync(e : OrderStatusChanged) : Task
   }
   class OrderEventPublisher OBSERVER
@@ -216,63 +229,94 @@ package "FoodDelivery.Application" {
   class NotificationObserver OBSERVER
   class LoyaltyObserver OBSERVER
   class StatisticsObserver OBSERVER
-
-  interface IPaymentGateway ADAPTER {
-    +ChargeAsync(amount : decimal, reference : string) : Task<PaymentResult>
-  }
-  interface IRoutingService ADAPTER {
-    +BuildRouteAsync(from : GeoPoint, to : GeoPoint) : Task<Route>
-  }
+  class CourierReleaseObserver OBSERVER
   interface INotifier {
-    +SendAsync(userId : Guid, message : NotificationDto) : Task
+    +SendNotificationAsync(userId, dto) : Task
+    +SendOrderStatusAsync(userId, push) : Task
+    +SendCourierLocationAsync(userId, push) : Task
   }
 
-  abstract class ReportTemplate TEMPLATE {
-    +Generate(period : DateRange) : ReportDto
-    #CollectData(period : DateRange)
-    #Calculate()
-    #BuildResult() : ReportDto
+  interface IRoutingService ADAPTER {
+    +BuildRoute(from : GeoPoint, to : GeoPoint, vehicle : VehicleType) : RoutePlan
+  }
+  class DispatchService {
+    +DispatchAsync(orderId, courierId?) : OrderDetailsDto
+    +RestoreActiveDeliveriesAsync() : int
+  }
+  class ActiveDelivery {
+    +ProgressRatio : double
+    +CurrentPosition : GeoPoint
+    +Advance(elapsed : TimeSpan) : GeoPoint
+    +SnapTo(position : GeoPoint)
+  }
+  class DeliverySimulator {
+    +TickAsync(elapsed : TimeSpan) : int
+  }
+
+  interface IReport TEMPLATE {
+    +Descriptor : ReportDescriptor
+    +GenerateAsync(period : ReportPeriod) : ReportDto
+  }
+  abstract class "ReportTemplate<TRow>" as ReportTemplate TEMPLATE {
+    +GenerateAsync(period : ReportPeriod) : ReportDto
+    #Validate(period)
+    #LoadAsync(fromUtc, toUtc) : ReportFacts
+    #{abstract} Aggregate(facts, period) : IEnumerable<TRow>
+    #Order(rows) : IEnumerable<TRow>
+    #Limit(rows) : IEnumerable<TRow>
+    #{abstract} ToCells(row : TRow) : IDictionary
+    #Summarize(rows, facts) : IReadOnlyList<ReportMetric>
   }
   class SalesReport TEMPLATE
   class PopularDishesReport TEMPLATE
   class RestaurantRatingReport TEMPLATE
-
-  class DeliveryTariffProvider SINGLETON {
-    +GetTariff(type : DeliveryType) : DeliveryTariff
-    +Reload()
+  class ReportService {
+    +GenerateAsync(code, from?, to?) : ReportDto
+    +ExportCsvAsync(code, from?, to?) : ReportFile
   }
+  interface IReportDataSource
 }
 
 package "FoodDelivery.Infrastructure" {
   class FoodDeliveryDbContext
+  class UnitOfWork {
+    +SaveChangesAsync() : int
+  }
+  class DeliveryTariffProvider SINGLETON {
+    -tariffs : IReadOnlyDictionary
+    -sync : object
+  }
   class FakeLiqPayClient {
-    +SendCharge(payload : LiqPayRequest) : LiqPayResponse
+    +SendAsync(request : LiqPayRequest) : LiqPayResponse
   }
   class LiqPayGatewayAdapter ADAPTER
   class RouteSimulator {
-    +Interpolate(points : GeoPoint[], steps : int) : GeoPoint[]
+    +Simulate(request : SimulatedRouteRequest) : SimulatedRouteResponse
   }
   class SimulatedRoutingAdapter ADAPTER
-  class SignalRNotifier
+  class ReportDataSource
 }
 
 package "FoodDelivery.Api" {
-  class RestaurantsController
   class OrdersController
+  class AdminOrdersController
+  class AdminReportsController
   class CourierController
-  class AdminController
-  class ReportsController
-  class OrderTrackingHub
+  class NotificationsHub
+  class SignalRNotifier
+  class DeliverySimulationWorker
 }
 
-User "1" *-- "0..*" Address
-User "1" o-- "0..*" Restaurant : favorites
-Restaurant "1" *-- "1..*" Dish
-Restaurant "1" o-- "0..*" Review
+Restaurant "1" *-- "0..*" Dish
 Order "1" *-- "1..*" OrderItem
-Order --> IOrderState
-Order ..|> IPrototype
+Order "1" *-- "0..1" Payment
 Courier "0..1" -- "0..*" Order
+User "1" -- "0..*" Order
+Order ..|> IPrototype
+OrderItem ..|> IPrototype
+Order ..> OrderStatusChanged : raises
+Order --> IOrderState : State
+OrderStateFactory ..> IOrderState : provides
 
 IOrderState <|.. OrderStateBase
 OrderStateBase <|-- CreatedState
@@ -282,19 +326,35 @@ OrderStateBase <|-- DeliveringState
 OrderStateBase <|-- DeliveredState
 OrderStateBase <|-- CancelledState
 
+ICheckoutFacade <|.. CheckoutFacade
+CheckoutFacade --> OrderBuilder
+CheckoutFacade --> OrderValidator
+CheckoutFacade --> DeliveryStrategyFactory
+CheckoutFacade --> IPriceCalculator
+CheckoutFacade --> PaymentStrategyFactory
 OrderBuilder ..> Order : creates
 
-IDeliveryStrategy <|.. StandardDeliveryStrategy
-IDeliveryStrategy <|.. ExpressDeliveryStrategy
+OrderValidator --> OrderValidationHandler : chain
+OrderValidationHandler o--> OrderValidationHandler : next
+OrderValidationHandler <|-- RestaurantOpenHandler
+OrderValidationHandler <|-- DishAvailabilityHandler
+OrderValidationHandler <|-- MinOrderAmountHandler
+OrderValidationHandler <|-- DeliveryAddressHandler
+
+IDeliveryStrategy <|.. TariffDeliveryStrategy
 IDeliveryStrategy <|.. PickupStrategy
+TariffDeliveryStrategy <|-- StandardDeliveryStrategy
+TariffDeliveryStrategy <|-- ExpressDeliveryStrategy
+TariffDeliveryStrategy --> IDeliveryTariffProvider
 DeliveryStrategyFactory ..> IDeliveryStrategy : creates
-StandardDeliveryStrategy ..> DeliveryTariffProvider
-ExpressDeliveryStrategy ..> DeliveryTariffProvider
+IDeliveryTariffProvider <|.. DeliveryTariffProvider
 
 IPaymentStrategy <|.. OnlinePaymentStrategy
 IPaymentStrategy <|.. CashOnDeliveryStrategy
 PaymentStrategyFactory ..> IPaymentStrategy : creates
 OnlinePaymentStrategy --> IPaymentGateway
+IPaymentGateway <|.. LiqPayGatewayAdapter
+LiqPayGatewayAdapter --> FakeLiqPayClient : adapts
 
 IPriceCalculator <|.. BasePriceCalculator
 IPriceCalculator <|.. PriceCalculatorDecorator
@@ -302,44 +362,38 @@ PriceCalculatorDecorator o--> IPriceCalculator : inner
 PriceCalculatorDecorator <|-- RegularCustomerDiscountDecorator
 PriceCalculatorDecorator <|-- PremiumFreeDeliveryDecorator
 PriceCalculatorDecorator <|-- BonusRedemptionDecorator
-BasePriceCalculator --> IDeliveryStrategy
 
-OrderValidationHandler o--> OrderValidationHandler : next
-OrderValidationHandler <|-- RestaurantOpenHandler
-OrderValidationHandler <|-- MinOrderAmountHandler
-OrderValidationHandler <|-- DishAvailabilityHandler
-OrderValidationHandler <|-- DeliveryZoneHandler
-
-CheckoutFacade --> OrderBuilder
-CheckoutFacade --> OrderValidationHandler
-CheckoutFacade --> IPriceCalculator
-CheckoutFacade --> DeliveryStrategyFactory
-CheckoutFacade --> PaymentStrategyFactory
-CheckoutFacade --> IOrderEventPublisher
-
+UnitOfWork --> FoodDeliveryDbContext
+UnitOfWork --> IOrderEventPublisher : publishes events
 IOrderEventPublisher <|.. OrderEventPublisher
 OrderEventPublisher o--> "0..*" IOrderObserver
 IOrderObserver <|.. NotificationObserver
 IOrderObserver <|.. LoyaltyObserver
 IOrderObserver <|.. StatisticsObserver
+IOrderObserver <|.. CourierReleaseObserver
 NotificationObserver --> INotifier
-IOrderEventPublisher ..> OrderStatusChanged
+INotifier <|.. SignalRNotifier
+SignalRNotifier ..> NotificationsHub
 
+DispatchService --> IRoutingService
+DispatchService ..> ActiveDelivery : creates
+DeliverySimulator --> ActiveDelivery : advances
+IRoutingService <|.. SimulatedRoutingAdapter
+SimulatedRoutingAdapter --> RouteSimulator : adapts
+DeliverySimulationWorker --> DeliverySimulator
+
+IReport <|.. ReportTemplate
 ReportTemplate <|-- SalesReport
 ReportTemplate <|-- PopularDishesReport
 ReportTemplate <|-- RestaurantRatingReport
+ReportTemplate --> IReportDataSource
+IReportDataSource <|.. ReportDataSource
+ReportService o--> "1..*" IReport
 
-IPaymentGateway <|.. LiqPayGatewayAdapter
-LiqPayGatewayAdapter --> FakeLiqPayClient : adapts
-IRoutingService <|.. SimulatedRoutingAdapter
-SimulatedRoutingAdapter --> RouteSimulator : adapts
-INotifier <|.. SignalRNotifier
-SignalRNotifier ..> OrderTrackingHub
-
-OrdersController --> CheckoutFacade
-CourierController --> IRoutingService
-ReportsController --> ReportTemplate
-AdminController --> FoodDeliveryDbContext
+OrdersController --> ICheckoutFacade
+AdminOrdersController --> DispatchService
+AdminReportsController --> ReportService
+CourierController --> ActiveDelivery
 
 legend right
   |= GoF-патерн |
@@ -354,6 +408,6 @@ legend right
   |<#C9F1F1> Adapter |
   |<#B8E6B8> Observer |
   |<#FFF1C1> Template Method |
-  |<#B0B0B0> Singleton |
+  |<#C8C8C8> Singleton |
 endlegend
 @enduml
