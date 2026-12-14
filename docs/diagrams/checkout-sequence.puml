@@ -1,0 +1,58 @@
+@startuml checkout-sequence
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign left
+autonumber
+
+actor "Клієнт" as Client
+participant "React SPA" as Web
+participant "OrdersController" as Ctrl
+participant "CheckoutFacade\n<<Facade>>" as Facade #F9F3A6
+participant "OrderBuilder\n<<Builder>>" as Builder #FFC89E
+participant "OrderValidator\n<<Chain>>" as Chain #FFB3A7
+participant "DeliveryStrategyFactory\n<<Factory Method>>" as DFactory #D9C2A7
+participant "IPriceCalculator\n<<Decorator>>" as Price #FFE3B3
+participant "PaymentStrategyFactory\n<<Factory Method>>" as PFactory #D9C2A7
+participant "IPaymentGateway\n<<Adapter>>" as Gateway #C9F1F1
+participant "UnitOfWork" as Uow
+participant "OrderEventPublisher\n<<Observer>>" as Publisher #B8E6B8
+participant "SignalR Hub" as Hub
+
+Client -> Web : «Оформити замовлення»
+Web -> Ctrl : POST /api/orders/checkout
+Ctrl -> Facade : PlaceOrderAsync(request)
+Facade -> Builder : ForCustomer().FromRestaurant()\n.AddItem()...WithDelivery().PayWith()
+Builder --> Facade : Order
+Facade -> Chain : Validate(context)
+note right of Chain
+  RestaurantOpenHandler →
+  DishAvailabilityHandler →
+  MinOrderAmountHandler →
+  DeliveryAddressHandler
+end note
+Chain --> Facade : OrderValidationResult
+alt перевірку не пройдено
+  Facade --> Ctrl : BadRequestException
+  Ctrl --> Web : 400 ProblemDetails
+end
+Facade -> DFactory : Create(deliveryType)
+DFactory --> Facade : IDeliveryStrategy <<Strategy>>
+Facade -> Price : Calculate(subtotal, fee, card, bonus)
+Price --> Facade : PriceBreakdown
+Facade -> Facade : order.ApplyPricing(), order.Place()\n<<State>>: Created
+Facade -> PFactory : Create(paymentType)
+PFactory --> Facade : IPaymentStrategy
+opt онлайн-оплата
+  Facade -> Gateway : ChargeAsync(total)
+  Gateway --> Facade : GatewayResult
+end
+Facade -> Uow : SaveChangesAsync()
+Uow -> Publisher : PublishAsync(OrderStatusChanged)
+Publisher -> Hub : NotificationObserver → «Замовлення оформлено»
+Publisher -> Publisher : StatisticsObserver, LoyaltyObserver
+Uow --> Facade : saved
+Facade --> Ctrl : OrderDetailsDto
+Ctrl --> Web : 201 Created
+Hub --> Web : notification / orderStatus
+Web --> Client : сторінка замовлення з таймлайном
+@enduml

@@ -1,0 +1,33 @@
+@startuml order-states
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam state {
+  BackgroundColor #FFD6E0
+  BorderColor #B05070
+}
+hide empty description
+
+[*] --> Created : Place()\nоформлення замовлення
+Created --> Accepted : Accept()\nадміністратор
+Created --> Cancelled : Cancel()\nклієнт або адміністратор
+Accepted --> Preparing : StartPreparing()
+Accepted --> Cancelled : Cancel()
+Preparing --> Delivering : StartDelivery(courierId)\nлише кур'єрська доставка
+Preparing --> Delivered : MarkDelivered()\nлише самовивіз
+Delivering --> Delivered : MarkDelivered()\nкур'єр прибув
+Delivered --> [*]
+Cancelled --> [*]
+
+state Created : CanBeCancelled = true
+state Accepted : CanBeCancelled = true
+state Delivered : IsFinal = true\nготівку позначено оплаченою
+state Cancelled : IsFinal = true\nоплату й бонуси повернено
+
+note right of Delivering
+  Кожен перехід додає запис в історію
+  і подію OrderStatusChanged,
+  яку отримують спостерігачі:
+  сповіщення, бонуси, статистика,
+  звільнення кур'єра
+end note
+@enduml

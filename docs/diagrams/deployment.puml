@@ -1,0 +1,31 @@
+@startuml deployment
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+node "Браузер" {
+  artifact "React SPA\n(Vite build)" as spa
+}
+
+node "Docker Compose" {
+  node "web\nnginx:1.27 :8080" as web {
+    artifact "static files" as static
+  }
+  node "api\nASP.NET Core 8 :8080" as api {
+    component "REST API\n/api/*" as rest
+    component "SignalR\n/hubs/notifications" as hub
+    component "DeliverySimulationWorker" as worker
+    component "Swagger UI\n/swagger" as swagger
+  }
+  database "db\nPostgreSQL 16" as db
+}
+
+cloud "OpenStreetMap\ntile servers" as osm
+
+spa --> web : HTTP
+web --> rest : proxy /api
+web --> hub : proxy /hubs (WebSocket)
+spa --> osm : map tiles
+rest --> db : EF Core / Npgsql
+worker --> db
+worker --> hub : courierLocation
+@enduml
