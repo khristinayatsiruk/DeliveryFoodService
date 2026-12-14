@@ -57,35 +57,43 @@
 
 | Патерн | Класи | Навіщо в цьому проєкті |
 |---|---|---|
-| **State** | `IOrderState`, `CreatedState` … `CancelledState`, `Order` | Кожен стан сам визначає, які переходи дозволені (наприклад, скасувати можна лише до початку доставки). Це прибирає з `Order` громіздкі `switch` за статусом |
+| **State** | `IOrderState`, `OrderStateBase`, `CreatedState` … `CancelledState`, `OrderStateFactory`, `Order` | Кожен стан сам визначає, які переходи дозволені (наприклад, скасувати можна лише до початку доставки). Це прибирає з `Order` громіздкі `switch` за статусом |
 | **Strategy** | `IDeliveryStrategy` (`Standard`, `Express`, `Pickup`), `IPaymentStrategy` (`Online`, `CashOnDelivery`) | Різні алгоритми розрахунку вартості й часу доставки та різні способи оплати взаємозамінні |
 | **Factory Method** | `DeliveryStrategyFactory`, `PaymentStrategyFactory` | Створюють потрібну стратегію за типом із запиту клієнта, тож решта коду не знає конкретних класів |
 | **Decorator** | `IPriceCalculator`, `BasePriceCalculator`, `RegularCustomerDiscountDecorator`, `PremiumFreeDeliveryDecorator`, `BonusRedemptionDecorator` | Знижки накладаються шарами й комбінуються залежно від картки клієнта без комбінаторного вибуху підкласів |
 | **Builder** | `OrderBuilder` | Замовлення має багато параметрів (позиції, адреса, доставка, оплата, коментар), а builder збирає його покроково й перевіряє повноту в `Build()` |
-| **Prototype** | `IPrototype<T>`, `Order.Clone()` | «Повторити замовлення в 1 клік»: копія попереднього замовлення з новим ідентифікатором і початковим станом |
-| **Chain of Responsibility** | `OrderValidationHandler` та його нащадки | Перевірки замовлення виконуються ланцюжком, і нову перевірку легко додати без зміни існуючих |
-| **Facade** | `CheckoutFacade` | Один вхід для оформлення замовлення: валідація, розрахунок ціни, оплата, збереження і публікація події. Контролер не знає про внутрішні підсистеми |
-| **Observer** | `IOrderEventPublisher`, `IOrderObserver`, `NotificationObserver`, `LoyaltyObserver`, `StatisticsObserver` | Зміна статусу замовлення автоматично запускає сповіщення, нарахування бонусів і збір статистики. Підписники незалежні один від одного |
+| **Prototype** | `IPrototype<T>`, `Order.Clone()`, `OrderItem.Clone()` | «Повторити замовлення в 1 клік»: копія попереднього замовлення з новим ідентифікатором і початковим станом |
+| **Chain of Responsibility** | `OrderValidationHandler`, `RestaurantOpenHandler`, `DishAvailabilityHandler`, `MinOrderAmountHandler`, `DeliveryAddressHandler`, `OrderValidator` | Перевірки замовлення виконуються ланцюжком, і нову перевірку легко додати без зміни існуючих |
+| **Facade** | `ICheckoutFacade`, `CheckoutFacade` | Один вхід для оформлення замовлення: валідація, розрахунок ціни, оплата, збереження і публікація події. Контролер не знає про внутрішні підсистеми |
+| **Observer** | `IOrderEventPublisher`, `IOrderObserver`, `NotificationObserver`, `LoyaltyObserver`, `StatisticsObserver`, `CourierReleaseObserver` | Зміна статусу замовлення автоматично запускає сповіщення, нарахування бонусів, збір статистики і звільнення кур'єра. Підписники незалежні один від одного |
 | **Adapter** | `LiqPayGatewayAdapter` → `FakeLiqPayClient`, `SimulatedRoutingAdapter` → `RouteSimulator` | Приводять інтерфейси зовнішніх сервісів (оплата, маршрути) до інтерфейсів застосунку. Реальний сервіс можна підключити заміною адаптера |
-| **Template Method** | `ReportTemplate`, `SalesReport`, `PopularDishesReport`, `RestaurantRatingReport` | Спільний алгоритм формування звіту (зібрати дані → обчислити → сформувати результат) з різними кроками для кожного звіту |
-| **Singleton** | `DeliveryTariffProvider` | Єдиний кешований екземпляр тарифів доставки на весь застосунок (реєструється як `AddSingleton` у DI) |
+| **Template Method** | `IReport`, `ReportTemplate<TRow>`, `SalesReport`, `PopularDishesReport`, `RestaurantRatingReport` | Спільний алгоритм формування звіту (перевірити період → завантажити дані → агрегувати → відсортувати → обмежити → сформувати результат), у якому кожен звіт перевизначає лише свої кроки |
+| **Singleton** | `IDeliveryTariffProvider`, `DeliveryTariffProvider` | Єдиний кешований екземпляр тарифів доставки на весь застосунок (реєструється як `AddSingleton` у DI, кеш скидається після зміни тарифу адміністратором) |
 
 ### Як патерни працюють разом (сценарій оформлення замовлення)
 
-1. `OrdersController` викликає `CheckoutFacade.PlaceOrderAsync`.
+![Checkout](../diagrams/checkout-sequence.png)
+
+1. `OrdersController` викликає `ICheckoutFacade.PlaceOrderAsync`.
 2. Фасад через `OrderBuilder` збирає `Order` з кошика клієнта.
-3. Замовлення проходить ланцюжок `OrderValidationHandler`.
+3. `OrderValidator` проганяє замовлення ланцюжком `OrderValidationHandler`.
 4. `DeliveryStrategyFactory` створює стратегію доставки, яка бере тарифи з `DeliveryTariffProvider`.
-5. `IPriceCalculator`, обгорнутий декораторами відповідно до картки клієнта, рахує підсумкову ціну.
-6. `PaymentStrategyFactory` створює стратегію оплати; онлайн-оплата йде через `IPaymentGateway` (адаптер).
-7. Замовлення зберігається у стані `Created` і переходить у `Accepted` через `IOrderState`.
-8. `IOrderEventPublisher` публікує `OrderStatusChanged`; спостерігачі надсилають SignalR-сповіщення, нараховують бонуси і оновлюють статистику.
+5. `IPriceCalculator`, обгорнутий декораторами, рахує знижки відповідно до картки клієнта і списаних бонусів.
+6. Замовлення переходить у стан `Created` (`Order.Place()`).
+7. `PaymentStrategyFactory` створює стратегію оплати; онлайн-оплата йде через `IPaymentGateway` (адаптер до `FakeLiqPayClient`).
+8. `UnitOfWork` зберігає зміни й публікує події `OrderStatusChanged` через `IOrderEventPublisher`; спостерігачі надсилають SignalR-сповіщення, нараховують бонуси, оновлюють статистику і звільняють кур'єра.
+
+### Життєвий цикл замовлення (State)
+
+![Order states](../diagrams/order-states.png)
+
+Дозволені переходи визначає поточний стан. Недозволений перехід (наприклад, скасування замовлення, яке вже готується) кидає `DomainException`, а API повертає 409 Conflict.
 
 ### SOLID і GRASP
 
 - **SRP**: кожен декоратор, обробник ланцюжка і спостерігач відповідає за одне правило.
 - **OCP**: новий тип доставки, знижка чи перевірка додається новим класом без змін існуючих.
 - **LSP**: усі стани, стратегії і декоратори взаємозамінні через свої інтерфейси.
-- **ISP**: вузькі інтерфейси (`IPaymentGateway`, `IRoutingService`, `INotifier`).
+- **ISP**: вузькі інтерфейси (`IPaymentGateway`, `IRoutingService`, `INotifier`, `IReportDataSource`), а читання відокремлене від запису (`I*Queries` і репозиторії).
 - **DIP**: `Application` залежить від абстракцій, а реалізації з `Infrastructure` під'єднуються через DI.
 - **GRASP**: Information Expert (`Order` рахує свої позиції, `Restaurant.IsOpenAt`), Creator (`OrderBuilder`), Controller (`CheckoutFacade`), Low Coupling / High Cohesion (шари і модулі), Polymorphism (стратегії, стани), Pure Fabrication (репозиторії, адаптери), Indirection (фасад, адаптери).
