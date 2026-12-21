@@ -142,6 +142,9 @@ export function RestaurantPage() {
 
       <section className="menu-section">
         <h2>Відгуки</h2>
+        <p className="muted small">
+          Відгук можна залишити після отримання замовлення: <Link to="/orders">Мої замовлення</Link> → доставлене замовлення → «Залишити відгук».
+        </p>
         <Reviews restaurantId={r.id} total={r.reviewsCount} />
       </section>
 

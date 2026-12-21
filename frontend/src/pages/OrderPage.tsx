@@ -207,6 +207,9 @@ export function OrderPage() {
             {order.status === 'Delivered' && !reviewed && (
               <button className="btn btn-block" disabled={busy} onClick={() => setReviewOpen(true)}>★ Залишити відгук</button>
             )}
+            {order.status !== 'Delivered' && order.status !== 'Cancelled' && (
+              <p className="muted small">Відгук можна буде залишити, коли замовлення отримає статус «{statusLabels.Delivered}».</p>
+            )}
             {order.canBeCancelled && (
               <button className="btn btn-danger btn-block" disabled={busy} onClick={() => setConfirmCancel(true)}>Скасувати замовлення</button>
             )}
